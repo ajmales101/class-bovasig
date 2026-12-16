@@ -12,7 +12,6 @@ import java.util.*;
 import java.util.Date;
 
 import UTILS.REPORT_UTILS;
-import com.sun.org.apache.xerces.internal.parsers.DOMParser;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;

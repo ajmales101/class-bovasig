@@ -1,6 +1,5 @@
 package UTILS;
 
-import com.sun.org.apache.xerces.internal.parsers.DOMParser;
 import oracle.jdbc.OracleCallableStatement;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -10,6 +9,7 @@ import org.xml.sax.SAXException;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPathExpression;
 import javax.xml.xpath.XPathFactory;
 import java.io.*;
@@ -197,10 +197,14 @@ public class REPORT_UTILS {
     public static Properties parseInitXml(String name) throws IOException, SAXException {
 
         Properties properties = new Properties();
-        DOMParser parser = new DOMParser();
-        parser.parse(name);
-
-        Document doc = parser.getDocument();
+        Document doc;
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            doc = builder.parse(new File(name));
+        } catch (ParserConfigurationException e) {
+            throw new IOException("Failed to configure XML parser", e);
+        }
         NodeList root = doc.getChildNodes();
 
         Node connectionNode = getNode("connection", root);

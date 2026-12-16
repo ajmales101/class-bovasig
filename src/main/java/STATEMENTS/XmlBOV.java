@@ -1449,8 +1449,20 @@ public class XmlBOV {
 
                 //call sh script for concatenation ---CPRD-9637
                 URL location = XmlBOV.class.getProtectionDomain().getCodeSource().getLocation();
-                File classDir = new File(location.toURI()); // STATEMENTS
-                File scriptFile = new File(classDir.getAbsolutePath(), "concatenateCasaStmt.sh"); // CLASE
+                File codeSource = new File(location.toURI());
+                File baseDir = codeSource.isFile() ? codeSource.getParentFile() : codeSource;
+                File scriptFile = new File(baseDir, "concatenateCasaStmt.sh");
+                if (!scriptFile.exists()) {
+                    File scriptsDirCandidate = new File(baseDir, "scripts/concatenateCasaStmt.sh");
+                    File parentScriptsCandidate = (baseDir.getParentFile() != null)
+                            ? new File(baseDir.getParentFile(), "scripts/concatenateCasaStmt.sh")
+                            : null;
+                    if (scriptsDirCandidate.exists()) {
+                        scriptFile = scriptsDirCandidate;
+                    } else if (parentScriptsCandidate != null && parentScriptsCandidate.exists()) {
+                        scriptFile = parentScriptsCandidate;
+                    }
+                }
                 scriptPath = scriptFile.getAbsolutePath();
                 ProcessBuilder processBuilder = new ProcessBuilder(scriptPath, xml_output, n, category);
                 processBuilder.redirectErrorStream(true);

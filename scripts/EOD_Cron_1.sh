@@ -1,4 +1,5 @@
 #!/bin/sh
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 
 #Log pentru clasa care verifica si ruleaza la EOD
@@ -9,7 +10,7 @@ LOGFILENAME="/u01/app/bovasig_home/CLASE/cronlog.log"
 if [ $(ps -ef | grep -v grep | grep EOD_PROCESS_HANDLER | wc -l) -lt 1 ]
 then
 		#exit 0 #sa nu faca nimic
-		 cd /u01/app/bovasig_home/CLASE/ && javarun2.sh EOD_PROCESS_HANDLER  > $LOGFILENAME #scrie cu override
+		 cd /u01/app/bovasig_home/CLASE/ && "$SCRIPT_DIR/javarun2.sh" EOD_PROCESS_HANDLER  > $LOGFILENAME #scrie cu override
 	    #./javarun.sh UTILS.FileTransfer 4 >> $LOGFILENAME
 		
 		#Copiere fisier de log

@@ -2,7 +2,6 @@ package STATEMENTS;
 
 import UTILS.Process;
 import UTILS.REPORT_UTILS;
-import com.sun.org.apache.xerces.internal.parsers.DOMParser;
 import oracle.jdbc.OracleCallableStatement;
 import oracle.jdbc.OracleTypes;
 

@@ -1,0 +1,45 @@
+# Maven build output
+target/
+dependency-reduced-pom.xml
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+
+# Compiled class files and packaged JARs
+*.class
+*.jar
+*.war
+*.ear
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Eclipse / VS Code
+.classpath
+.project
+.settings/
+.vscode/
+
+# Local environment configs & credentials
+initaplicbovasig*.xml
+.env
+.env.*
+*.local.properties
+*.local.xml
+application-local.*
+newuser.txt
+
+# Logs and runtime output files
+*.log
+int_paid_diff.txt
+int_earn_diff.txt
+
+# OS metadata
+.DS_Store
+Thumbs.db
