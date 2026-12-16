@@ -1,0 +1,1 @@
+java -server -d64 -Xms1G -Xmx5G -XX:+UseStringCache -classpath "/u01/app/bovasig_home/CLASE/ojdbc6.jar":"/u01/app/bovasig_home/CLASE/." $1 $2 $3 $4

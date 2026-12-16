@@ -1,0 +1,1 @@
+./javarun2.sh STATEMENTS.XmlBOV GSIT batch
