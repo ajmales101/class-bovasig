@@ -1,0 +1,5 @@
+--------------------------------------------------------
+--  DDL for Sequence BV_TRANZACTII_VERIFICARE_SQ
+--------------------------------------------------------
+
+   CREATE SEQUENCE  "BOVASIG"."BV_TRANZACTII_VERIFICARE_SQ"  MINVALUE 1 MAXVALUE 999999999999999999999999999 INCREMENT BY 1 START WITH 1 CACHE 20 NOORDER  NOCYCLE  NOKEEP  NOSCALE  GLOBAL ;

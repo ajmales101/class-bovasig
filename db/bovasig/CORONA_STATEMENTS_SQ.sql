@@ -1,0 +1,5 @@
+--------------------------------------------------------
+--  DDL for Sequence CORONA_STATEMENTS_SQ
+--------------------------------------------------------
+
+   CREATE SEQUENCE  "BOVASIG"."CORONA_STATEMENTS_SQ"  MINVALUE 1 MAXVALUE 9999999999999999999999999999 INCREMENT BY 1 START WITH 1231415 CACHE 20 NOORDER  NOCYCLE  NOKEEP  NOSCALE  GLOBAL ;

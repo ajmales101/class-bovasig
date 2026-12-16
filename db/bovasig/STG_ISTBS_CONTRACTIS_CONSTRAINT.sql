@@ -1,0 +1,7 @@
+--------------------------------------------------------
+--  Constraints for Table STG_ISTBS_CONTRACTIS
+--------------------------------------------------------
+
+  ALTER TABLE "BOVASIG"."STG_ISTBS_CONTRACTIS" MODIFY ("CONTRACT_REF_NO" NOT NULL ENABLE);
+  ALTER TABLE "BOVASIG"."STG_ISTBS_CONTRACTIS" MODIFY ("EVENT_SEQ_NO" NOT NULL ENABLE);
+  ALTER TABLE "BOVASIG"."STG_ISTBS_CONTRACTIS" MODIFY ("AMOUNT_TAG" NOT NULL ENABLE);

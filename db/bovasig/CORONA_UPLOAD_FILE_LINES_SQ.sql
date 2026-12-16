@@ -1,0 +1,5 @@
+--------------------------------------------------------
+--  DDL for Sequence CORONA_UPLOAD_FILE_LINES_SQ
+--------------------------------------------------------
+
+   CREATE SEQUENCE  "BOVASIG"."CORONA_UPLOAD_FILE_LINES_SQ"  MINVALUE 1 MAXVALUE 9999999999999999999999999999 INCREMENT BY 1 START WITH 8419 CACHE 2 ORDER  NOCYCLE  NOKEEP  NOSCALE  GLOBAL ;

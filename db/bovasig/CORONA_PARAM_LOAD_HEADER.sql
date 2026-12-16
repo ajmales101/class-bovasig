@@ -1,0 +1,25 @@
+--------------------------------------------------------
+--  DDL for Table CORONA_PARAM_LOAD_HEADER
+--------------------------------------------------------
+
+  CREATE TABLE "BOVASIG"."CORONA_PARAM_LOAD_HEADER" 
+   (	"ID" NUMBER, 
+	"FILE_NAME" VARCHAR2(1000 BYTE), 
+	"DESCRIPTION" VARCHAR2(250 BYTE), 
+	"STATUS" VARCHAR2(1 BYTE), 
+	"LINES" NUMBER, 
+	"DATE_CREATED" DATE, 
+	"CREATED_BY" VARCHAR2(250 BYTE), 
+	"ERRORS" NUMBER, 
+	"START_DATE" DATE, 
+	"END_DATE" DATE
+   ) SEGMENT CREATION IMMEDIATE 
+  PCTFREE 10 PCTUSED 40 INITRANS 1 MAXTRANS 255 
+ NOCOMPRESS LOGGING
+  STORAGE(INITIAL 65536 NEXT 8192 MINEXTENTS 1 MAXEXTENTS 2147483645
+  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1
+  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)
+  TABLESPACE "BOVASIG" ;
+
+   COMMENT ON COLUMN "BOVASIG"."CORONA_PARAM_LOAD_HEADER"."START_DATE" IS 'start_date/end_date pentru istoric , ultimul fisier are end date null si este activ';
+   COMMENT ON COLUMN "BOVASIG"."CORONA_PARAM_LOAD_HEADER"."END_DATE" IS 'userul da o data(data bancara) si programul afiseaza intrarile pentru care data userului intre start_date si end_date';
