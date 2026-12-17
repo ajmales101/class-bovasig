@@ -5,7 +5,7 @@ set define off;
 
   CREATE OR REPLACE EDITIONABLE PROCEDURE "BOVASIG"."INSERT_CLOSE_FLAG_BV_FEES_ACCOUNT_SET" is
 
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
 sqlstmt varchar2(4000);
 wmesaj varchar2(4000);
 exceptie exception;
@@ -19,7 +19,7 @@ wsttmdate  bv_sttm_dates%rowtype;
 begin
 
    begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -28,13 +28,13 @@ end;
 
 
    begin
-  select * into wsttmdate from bv_sttm_dates --fcbov.sttm_dates--@fcrptprd
+  select * into wsttmdate from bv_sttm_dates --FCUBS.sttm_dates--@fcrptprd
   where branch_code =301;
 
   pdate:=wsttmdate.today;
 exception
   when no_data_found then
-    wmesaj:='Banking date not found in fcbov.sttm_dates!';
+    wmesaj:='Banking date not found in FCUBS.sttm_dates!';
     raise exceptie;
 end;
 
@@ -122,13 +122,13 @@ select
   ,'N' --flagul eoy
   ,null as past_closed_account
   ,null as closed_statement_date
-  from fcbov.sttm_cust_account@fcrptprd ac
+  from FCUBS.sttm_cust_account@fcrptprd ac
   --inner join bv_fees_account_classes f on (f.account_class=ac.account_class and status=1) --sa iau doar conturile care au account_class din lista incarcata!
-  inner join fcbov.STTM_CUSTOMER@fcrptprd t on(t.CUSTOMER_NO=ac.cust_no and t.customer_type='I') --modificat 22.12.2021 - CPRD-4954 ---t.customer_category='PERSONAL')--sa ia conturile care au categoria='PERSONAL' --CGST-1348
-  inner join fcbov.sttm_account_class@fcrptprd cl on (ac.account_class=cl.account_class)
-  --2.2.21--left join fcbov.CYTM_CCY_COUNTRY_MAP_MASTER@fcrptprd c on (c.country_code=ac.country_code and ac.ccy=c.currency_code and c.maintenance_country='MT')
-  left join fcbov.sttm_country@fcrptprd cc on cc.country_code=ac.country_code--Modificat 3 2 2021
-  left join fcbov.STTM_CUST_ACCOUNT_CUSTOM@fcrptprd cu on cu.cust_ac_no=ac.cust_ac_no and cu.branch_code=ac.branch_code
+  inner join FCUBS.STTM_CUSTOMER@fcrptprd t on(t.CUSTOMER_NO=ac.cust_no and t.customer_type='I') --modificat 22.12.2021 - CPRD-4954 ---t.customer_category='PERSONAL')--sa ia conturile care au categoria='PERSONAL' --CGST-1348
+  inner join FCUBS.sttm_account_class@fcrptprd cl on (ac.account_class=cl.account_class)
+  --2.2.21--left join FCUBS.CYTM_CCY_COUNTRY_MAP_MASTER@fcrptprd c on (c.country_code=ac.country_code and ac.ccy=c.currency_code and c.maintenance_country='MT')
+  left join FCUBS.sttm_country@fcrptprd cc on cc.country_code=ac.country_code--Modificat 3 2 2021
+  left join FCUBS.STTM_CUST_ACCOUNT_CUSTOM@fcrptprd cu on cu.cust_ac_no=ac.cust_ac_no and cu.branch_code=ac.branch_code
   --pentru country (addres_line5)
   where nvl(cl.STMT_OF_FEES_REQ,'N')='Y';
   commit;

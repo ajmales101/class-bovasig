@@ -14,7 +14,7 @@ exceptie exception;
 
 begin
   /*begin
-  SELECT MAX(today) INTO wdata_bancara FROM fcbov.sttm_dates;
+  SELECT MAX(today) INTO wdata_bancara FROM FCUBS.sttm_dates;
   exception
   when no_data_found then
   wmesaj:='Banking date not found in sttm_dates!';
@@ -136,11 +136,11 @@ cust_file_name,customer_type,date_inserted,user_inserted)
   replace(replace(replace(substr(c.customer_name1,1,25),' ','_'),'&',''),'.','') name,customer_type,
   sysdate,   wproces.pr_created_by
 
-  FROM   fcbov.sttm_customer c,
+  FROM   FCUBS.sttm_customer c,
   (/*select distinct b.cust_ac_no  cust_ac_no
-  from fcbov.STTM_TEMPLATE_EE_CU a
-      ,fcbov.sttm_cust_account_custom b
-      ,fcbov. sttm_cust_account c
+  from FCUBS.STTM_TEMPLATE_EE_CU a
+      ,FCUBS.sttm_cust_account_custom b
+      ,FCUBS. sttm_cust_account c
       where a.template_name=b.template_name
       and a.auth_stat='A'
       AND a.record_stat='O'
@@ -149,14 +149,14 @@ cust_file_name,customer_type,date_inserted,user_inserted)
       AND c.record_stat='O' */ ----- VECHI
       select --a.type_name,
       distinct b.cust_ac_no cust_ac_no
-from fcbov.STTM_STATIC_TYPE a, fcbov.sttm_cust_account b
+from FCUBS.STTM_STATIC_TYPE a, FCUBS.sttm_cust_account b
 where a.TYPE = 'UTILPAYDAT'
 and substr(b.cust_ac_no,1,10)=a.type_name
 and a.record_stat='O'
 and a.auth_stat='A'
 and b.record_stat='O'
 ) cl,
-  fcbov.sttm_cust_account a
+  FCUBS.sttm_cust_account a
   WHERE 1=1
   --c.lutility_provider='Y'  --and c.customer_no='26130381'    AND Account_type='U'
   and a.cust_ac_no=cl.cust_ac_no
@@ -255,9 +255,9 @@ commit;
                         , b.trn_ref_no trnref --l-am luat din tabela de tranzactii
                         , b.ac_ccy ccy
                         , b.drcr_ind drcr
-                  from fcbov.pctb_contract_master a
-                  , stg_utility_all_ac_entries b --stg_trn_daily_log b --fcbov.actb_daily_log b
-                  , fcbov.STTM_STATIC_TYPE F
+                  from FCUBS.pctb_contract_master a
+                  , stg_utility_all_ac_entries b --stg_trn_daily_log b --FCUBS.actb_daily_log b
+                  , FCUBS.STTM_STATIC_TYPE F
                   where  f.TYPE = 'UTILTRNSCT'
                   and f.record_stat='O'
                   AND f.auth_stat='A'
@@ -319,7 +319,7 @@ commit;
                   , b.drcr_ind drcr
                   from stg_utility_all_ac_entries b
                   inner join stg_utility_obpm_trn_det c on (b.trn_ref_no = c.txn_ref_no and c.source_name = 'PMTB_OUT_TXN')
-                  inner join fcbov.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
+                  inner join FCUBS.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
                   where  p.TYPE = 'UTILTRNSCT'
                   and p.record_stat='O'
                   AND p.auth_stat='A'
@@ -376,7 +376,7 @@ commit;
                   , b.drcr_ind drcr
                   from stg_utility_all_ac_entries b
                   inner join stg_utility_obpm_trn_det c on (b.trn_ref_no = c.txn_ref_no and c.source_name = 'PATB_IN_TXN')
-                  inner join fcbov.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
+                  inner join FCUBS.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
                   inner join bv_parametrii prm on (prm.pr_nume='THIRDPARTY' and prm.pr_valoare1_ro = b.ac_no) --CPRD-7830 D. 19.01.2023
                   where p.TYPE = 'UTILTRNSCT'
                   and p.record_stat='O'
@@ -442,9 +442,9 @@ commit;
                            , b.template_name template_name
                            , c.field_position field_position --poate fi null
                            , 'Num' type_field
-                      from fcbov.sttm_template_num_rt_ee_cu a
-                      left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
-                      left join fcbov.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name=c.template_name and a.num_field_name=c.field_name)
+                      from FCUBS.sttm_template_num_rt_ee_cu a
+                      left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
+                      left join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name=c.template_name and a.num_field_name=c.field_name)
 
                       union all
 
@@ -456,9 +456,9 @@ commit;
                            , b.template_name template_name
                            , c.field_position field_position --poate fi null
                            , 'Text' type_field
-                      from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a
-                      left join fcbov.sttm_cust_account_custom b on(a.cust_ac_no=b.cust_ac_no)
-                      left join fcbov.STTM_TEMPLATE_text_EE_CU c on (b.template_name=c.template_name and a.text_field_name=c.field_name)
+                      from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a
+                      left join FCUBS.sttm_cust_account_custom b on(a.cust_ac_no=b.cust_ac_no)
+                      left join FCUBS.STTM_TEMPLATE_text_EE_CU c on (b.template_name=c.template_name and a.text_field_name=c.field_name)
 
                       union all
 
@@ -470,12 +470,12 @@ commit;
                            , b.template_name template_name
                            , c.field_position field_position --poate fi null
                            , 'Date' type_field
-                      from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a
-                      left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
-                      left join fcbov.STTM_TEMPLATE_date_EE_CU c on (b.template_name=c.template_name and a.date_field_name=c.field_name)
+                      from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a
+                      left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
+                      left join FCUBS.STTM_TEMPLATE_date_EE_CU c on (b.template_name=c.template_name and a.date_field_name=c.field_name)
 
                   ) p1,
-                  fcbov.cstb_clearing_master clr
+                  FCUBS.cstb_clearing_master clr
                   , stg_utility_all_ac_entries e --stg_trn_daily_log e--bv_all_ac_entries e --2/21/2020 e incet
                   where (1 = 1)
                   and e.trn_dt = wproces.pr_bank_date
@@ -545,9 +545,9 @@ commit;
                                 , b.template_name          template_name
                                 , c.field_position         field_position --poate fi null
                                 , 'Num'                    type_field
-                          from fcbov.sttm_template_num_rt_ee_cu a
-                          left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                          left join fcbov.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
+                          from FCUBS.sttm_template_num_rt_ee_cu a
+                          left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                          left join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
 
                           union all
 
@@ -559,9 +559,9 @@ commit;
                                 , b.template_name   template_name
                                 , c.field_position  field_position --poate fi null
                                 , 'Text'            type_field
-                          from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a
-                          left join  fcbov.sttm_cust_account_custom b on a.cust_ac_no=b.cust_ac_no
-                          left join  fcbov.STTM_TEMPLATE_text_EE_CU c on b.template_name=c.template_name and a.text_field_name=c.field_name
+                          from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a
+                          left join  FCUBS.sttm_cust_account_custom b on a.cust_ac_no=b.cust_ac_no
+                          left join  FCUBS.STTM_TEMPLATE_text_EE_CU c on b.template_name=c.template_name and a.text_field_name=c.field_name
 
                           union all
 
@@ -573,12 +573,12 @@ commit;
                                 , b.template_name                         template_name
                                 , c.field_position                        field_position --poate fi null
                                 , 'Date'                                  type_field
-                          from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a
-                          left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                          left join fcbov.STTM_TEMPLATE_date_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
+                          from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a
+                          left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                          left join FCUBS.STTM_TEMPLATE_date_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
 
                   ) p1
-                  , fcbov.detb_rtl_teller casa
+                  , FCUBS.detb_rtl_teller casa
                   , stg_utility_all_ac_entries e --stg_trn_daily_log e
                   where e.trn_dt = wproces.pr_bank_date
                   and p1.xref = casa.xref
@@ -649,10 +649,10 @@ commit;
                        from (select *
                              from (select t.*,
                                           row_number() over (partition by CONTRACT_REF_NO, text_field_name order by event_seq_no desc) rn
-                                   from fcbov.SITB_TEMPLATE_TEXT_EE_CU t)
+                                   from FCUBS.SITB_TEMPLATE_TEXT_EE_CU t)
                              where rn = 1) a
-                       left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       left join fcbov.STTM_TEMPLATE_text_EE_CU c on (b.template_name = c.template_name and a.text_field_name = c.field_name)
+                       left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       left join FCUBS.STTM_TEMPLATE_text_EE_CU c on (b.template_name = c.template_name and a.text_field_name = c.field_name)
 
                        union all
 
@@ -663,11 +663,11 @@ commit;
                               , b.template_name          template_name
                               , c.field_position         field_position --poate fi null
                               , 'Num'                    type_field
-                       from fcbov.SITB_TEMPLATE_NUM_EE_CU a
-                       left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       left join fcbov.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
+                       from FCUBS.SITB_TEMPLATE_NUM_EE_CU a
+                       left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       left join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
                        where a.event_seq_no = (select max(event_seq_no)
-                                               from fcbov.SITB_TEMPLATE_NUM_EE_CU
+                                               from FCUBS.SITB_TEMPLATE_NUM_EE_CU
                                                where a.CONTRACT_REF_NO = CONTRACT_REF_NO and a.num_field_name = num_field_name)
 
                        union all
@@ -679,11 +679,11 @@ commit;
                               , b.template_name                         template_name
                               , c.field_position                        field_position --poate fi null
                               , 'Date'                                  type_field
-                       from fcbov.SITB_TEMPLATE_DATE_EE_CU a
-                       left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       left join fcbov.STTM_TEMPLATE_DATE_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
+                       from FCUBS.SITB_TEMPLATE_DATE_EE_CU a
+                       left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       left join FCUBS.STTM_TEMPLATE_DATE_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
                        where a.event_seq_no = (select max(event_seq_no)
-                                               from fcbov.SITB_TEMPLATE_DATE_EE_CU
+                                               from FCUBS.SITB_TEMPLATE_DATE_EE_CU
                                                where  a.CONTRACT_REF_NO = CONTRACT_REF_NO and a.date_field_name = date_field_name)
                   ) p2
                   , stg_utility_all_ac_entries dlog --stg_trn_daily_log dlog
@@ -799,9 +799,9 @@ commit;
                         , b.trn_ref_no trnref --l-am luat din tabela de tranzactii
                         , b.ac_ccy ccy
                         , b.drcr_ind drcr
-                  from fcbov.pctb_contract_master a
-                  , stg_utility_all_ac_entries b --stg_trn_daily_log b --fcbov.actb_daily_log b
-                  , fcbov.STTM_STATIC_TYPE F
+                  from FCUBS.pctb_contract_master a
+                  , stg_utility_all_ac_entries b --stg_trn_daily_log b --FCUBS.actb_daily_log b
+                  , FCUBS.STTM_STATIC_TYPE F
                   where  f.TYPE = 'UTILTRNSCT'
                   and f.record_stat='O'
                   AND f.auth_stat='A'
@@ -837,7 +837,7 @@ commit;
                   inner join phbov.PATB_OUT_TXN_DRIVER@phub f on (f.txn_ref_no=a.txn_ref_no and f.TXN_ARCH_DT=a.TXN_ARCH_DT and f.TXN_STATUS <> 'V')
                   --inner join phbov.pmtb_accounting_entries@phub e
                    --on e.txn_account=b.ac_no and e.txn_branch=b.branch_code and e.trn_dt=b.trn_dt and e.reference_no=b.trn_ref_no
-                  inner join fcbov.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
+                  inner join FCUBS.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
                   where  p.TYPE = 'UTILTRNSCT'
                   and p.record_stat='O'
                   AND p.auth_stat='A'
@@ -859,7 +859,7 @@ commit;
                   , b.drcr_ind drcr
                   from stg_utility_all_ac_entries b
                   inner join stg_utility_obpm_trn_det c on (b.trn_ref_no = c.txn_ref_no and c.source_name = 'PMTB_OUT_TXN')
-                  inner join fcbov.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
+                  inner join FCUBS.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
                   where  p.TYPE = 'UTILTRNSCT'
                   and p.record_stat='O'
                   AND p.auth_stat='A'
@@ -884,7 +884,7 @@ commit;
                   , b.drcr_ind drcr
                   from stg_utility_all_ac_entries b
                   inner join stg_utility_obpm_trn_det c on (b.trn_ref_no = c.txn_ref_no and c.source_name = 'PATB_IN_TXN')
-                  inner join fcbov.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
+                  inner join FCUBS.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
                   inner join bv_parametrii prm on (prm.pr_nume='THIRDPARTY' and prm.pr_valoare1_ro = b.ac_no) --CPRD-7830 D. 19.01.2023
                   where p.TYPE = 'UTILTRNSCT'
                   and p.record_stat='O'
@@ -921,9 +921,9 @@ commit;
                            , b.template_name template_name
                            , c.field_position field_position --poate fi null
                            , 'Num' type_field
-                      from fcbov.sttm_template_num_rt_ee_cu a
-                      left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
-                      left join fcbov.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name=c.template_name and a.num_field_name=c.field_name)
+                      from FCUBS.sttm_template_num_rt_ee_cu a
+                      left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
+                      left join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name=c.template_name and a.num_field_name=c.field_name)
 
                       union all
 
@@ -935,9 +935,9 @@ commit;
                            , b.template_name template_name
                            , c.field_position field_position --poate fi null
                            , 'Text' type_field
-                      from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a
-                      left join fcbov.sttm_cust_account_custom b on(a.cust_ac_no=b.cust_ac_no)
-                      left join fcbov.STTM_TEMPLATE_text_EE_CU c on (b.template_name=c.template_name and a.text_field_name=c.field_name)
+                      from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a
+                      left join FCUBS.sttm_cust_account_custom b on(a.cust_ac_no=b.cust_ac_no)
+                      left join FCUBS.STTM_TEMPLATE_text_EE_CU c on (b.template_name=c.template_name and a.text_field_name=c.field_name)
 
                       union all
 
@@ -949,12 +949,12 @@ commit;
                            , b.template_name template_name
                            , c.field_position field_position --poate fi null
                            , 'Date' type_field
-                      from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a
-                      left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
-                      left join fcbov.STTM_TEMPLATE_date_EE_CU c on (b.template_name=c.template_name and a.date_field_name=c.field_name)
+                      from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a
+                      left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
+                      left join FCUBS.STTM_TEMPLATE_date_EE_CU c on (b.template_name=c.template_name and a.date_field_name=c.field_name)
 
                   ) p1,
-                  fcbov.cstb_clearing_master clr
+                  FCUBS.cstb_clearing_master clr
                   , stg_utility_all_ac_entries e --stg_trn_daily_log e--bv_all_ac_entries e --2/21/2020 e incet
                   where (1 = 1)
                   and e.trn_dt = wproces.pr_bank_date
@@ -992,9 +992,9 @@ commit;
                                 , b.template_name          template_name
                                 , c.field_position         field_position --poate fi null
                                 , 'Num'                    type_field
-                          from fcbov.sttm_template_num_rt_ee_cu a
-                          left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                          left join fcbov.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
+                          from FCUBS.sttm_template_num_rt_ee_cu a
+                          left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                          left join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
 
                           union all
 
@@ -1006,9 +1006,9 @@ commit;
                                 , b.template_name   template_name
                                 , c.field_position  field_position --poate fi null
                                 , 'Text'            type_field
-                          from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a
-                          left join  fcbov.sttm_cust_account_custom b on a.cust_ac_no=b.cust_ac_no
-                          left join  fcbov.STTM_TEMPLATE_text_EE_CU c on b.template_name=c.template_name and a.text_field_name=c.field_name
+                          from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a
+                          left join  FCUBS.sttm_cust_account_custom b on a.cust_ac_no=b.cust_ac_no
+                          left join  FCUBS.STTM_TEMPLATE_text_EE_CU c on b.template_name=c.template_name and a.text_field_name=c.field_name
 
                           union all
 
@@ -1020,12 +1020,12 @@ commit;
                                 , b.template_name                         template_name
                                 , c.field_position                        field_position --poate fi null
                                 , 'Date'                                  type_field
-                          from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a
-                          left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                          left join fcbov.STTM_TEMPLATE_date_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
+                          from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a
+                          left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                          left join FCUBS.STTM_TEMPLATE_date_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
 
                   ) p1
-                  , fcbov.detb_rtl_teller casa
+                  , FCUBS.detb_rtl_teller casa
                   , stg_utility_all_ac_entries e --stg_trn_daily_log e
                   where e.trn_dt = wproces.pr_bank_date
                   and p1.xref = casa.xref
@@ -1064,10 +1064,10 @@ commit;
                        from (select *
                              from (select t.*,
                                           row_number() over (partition by CONTRACT_REF_NO, text_field_name order by event_seq_no desc) rn
-                                   from fcbov.SITB_TEMPLATE_TEXT_EE_CU t)
+                                   from FCUBS.SITB_TEMPLATE_TEXT_EE_CU t)
                              where rn = 1) a
-                       left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       left join fcbov.STTM_TEMPLATE_text_EE_CU c on (b.template_name = c.template_name and a.text_field_name = c.field_name)
+                       left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       left join FCUBS.STTM_TEMPLATE_text_EE_CU c on (b.template_name = c.template_name and a.text_field_name = c.field_name)
 
                        union all
 
@@ -1078,11 +1078,11 @@ commit;
                               , b.template_name          template_name
                               , c.field_position         field_position --poate fi null
                               , 'Num'                    type_field
-                       from fcbov.SITB_TEMPLATE_NUM_EE_CU a
-                       left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       left join fcbov.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
+                       from FCUBS.SITB_TEMPLATE_NUM_EE_CU a
+                       left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       left join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
                        where a.event_seq_no = (select max(event_seq_no)
-                                               from fcbov.SITB_TEMPLATE_NUM_EE_CU
+                                               from FCUBS.SITB_TEMPLATE_NUM_EE_CU
                                                where a.CONTRACT_REF_NO = CONTRACT_REF_NO and a.num_field_name = num_field_name)
 
                        union all
@@ -1094,11 +1094,11 @@ commit;
                               , b.template_name                         template_name
                               , c.field_position                        field_position --poate fi null
                               , 'Date'                                  type_field
-                       from fcbov.SITB_TEMPLATE_DATE_EE_CU a
-                       left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       left join fcbov.STTM_TEMPLATE_DATE_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
+                       from FCUBS.SITB_TEMPLATE_DATE_EE_CU a
+                       left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       left join FCUBS.STTM_TEMPLATE_DATE_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
                        where a.event_seq_no = (select max(event_seq_no)
-                                               from fcbov.SITB_TEMPLATE_DATE_EE_CU
+                                               from FCUBS.SITB_TEMPLATE_DATE_EE_CU
                                                where  a.CONTRACT_REF_NO = CONTRACT_REF_NO and a.date_field_name = date_field_name)
                   ) p2
                   , stg_utility_all_ac_entries dlog --stg_trn_daily_log dlog
@@ -1214,7 +1214,7 @@ function insert_utility_COR83_EOD(pidproces in number)
     /*
     modificat 20.02.2020 -> la eod ruleaza mult, se lega cu bv_all_ac_entries
     -> am scos join-ul cu bv_all_ac_entries, pt ca se iau doar tranzactiile de la ultimul eod, asa ca am legat cu stg_trn_daily_log
-    -> am scos join-urile cu fcbov.sttm_cust_account si sttm_customer pt ca nu se ia nimic din ele
+    -> am scos join-urile cu FCUBS.sttm_cust_account si sttm_customer pt ca nu se ia nimic din ele
     , iar in tabela noastra (stg) ajung doar tranzactii ce au ac_no in sttm_cust_account (la populare se face inner join cu sttm_cust_account)
 
     modificat 17.07.2020 (pe dev)
@@ -1269,17 +1269,17 @@ function insert_utility_COR83_EOD(pidproces in number)
                       sysdate,
                       wproces.pr_created_by
 
-      FROM fcbov.sttm_customer c,
+      FROM FCUBS.sttm_customer c,
            (select
                    distinct b.cust_ac_no cust_ac_no
-            from fcbov.STTM_STATIC_TYPE a,
-                 fcbov.sttm_cust_account b
+            from FCUBS.STTM_STATIC_TYPE a,
+                 FCUBS.sttm_cust_account b
             where a.TYPE = 'UTILPAYDAT'
               and substr(b.cust_ac_no, 1, 10) = a.type_name
               and a.record_stat = 'O'
               and a.auth_stat = 'A'
               and b.record_stat = 'O') cl,
-           fcbov.sttm_cust_account a
+           FCUBS.sttm_cust_account a
       WHERE 1 = 1
         and a.cust_ac_no = cl.cust_ac_no
         AND c.customer_no = a.cust_no;
@@ -1390,9 +1390,9 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                         , b.trn_ref_no trnref --l-am luat din tabela de tranzactii
                         , b.ac_ccy ccy
                         , b.drcr_ind drcr
-                  from fcbov.pctb_contract_master a
-                  , stg_trn_daily_log b --fcbov.actb_daily_log b
-                  , fcbov.STTM_STATIC_TYPE F
+                  from FCUBS.pctb_contract_master a
+                  , stg_trn_daily_log b --FCUBS.actb_daily_log b
+                  , FCUBS.STTM_STATIC_TYPE F
                   where  f.TYPE = 'UTILTRNSCT'
                   and f.record_stat='O'
                   AND f.auth_stat='A'
@@ -1428,7 +1428,7 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                   inner join phbov.PATB_OUT_TXN_DRIVER@phub f on (f.txn_ref_no=a.txn_ref_no and f.TXN_ARCH_DT=a.TXN_ARCH_DT and f.TXN_STATUS <> 'V')
                   --inner join phbov.pmtb_accounting_entries@phub e
                    --on e.txn_account=b.ac_no and e.txn_branch=b.branch_code and e.trn_dt=b.trn_dt and e.reference_no=b.trn_ref_no
-                  inner join fcbov.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
+                  inner join FCUBS.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
                   where  p.TYPE = 'UTILTRNSCT'
                   and p.record_stat='O'
                   AND p.auth_stat='A'
@@ -1450,7 +1450,7 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                   , b.drcr_ind drcr
                   from stg_trn_daily_log b
                   inner join stg_utility_obpm_trn_det c on (b.trn_ref_no = c.txn_ref_no and c.source_name = 'PMTB_OUT_TXN')
-                  inner join fcbov.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
+                  inner join FCUBS.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
                   where  p.TYPE = 'UTILTRNSCT'
                   and p.record_stat='O'
                   AND p.auth_stat='A'
@@ -1476,7 +1476,7 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                   , b.drcr_ind drcr
                   from stg_trn_daily_log b
                   inner join stg_utility_obpm_trn_det c on (b.trn_ref_no = c.txn_ref_no and c.source_name = 'PATB_IN_TXN')
-                  inner join fcbov.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
+                  inner join FCUBS.STTM_STATIC_TYPE p on (p.type_name=substr(b.ac_no,1,10))
                   inner join bv_parametrii prm on (prm.pr_nume='THIRDPARTY' and prm.pr_valoare1_ro = b.ac_no) --CPRD-7830 D. 19.01.2023
                   where p.TYPE = 'UTILTRNSCT'
                   and p.record_stat='O'
@@ -1510,9 +1510,9 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                            , b.template_name template_name
                            , c.field_position field_position --poate fi null
                            , 'Num' type_field
-                      from fcbov.sttm_template_num_rt_ee_cu a
-                      left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
-                      left join fcbov.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name=c.template_name and a.num_field_name=c.field_name)
+                      from FCUBS.sttm_template_num_rt_ee_cu a
+                      left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
+                      left join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name=c.template_name and a.num_field_name=c.field_name)
 
                       union all
 
@@ -1524,9 +1524,9 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                            , b.template_name template_name
                            , c.field_position field_position --poate fi null
                            , 'Text' type_field
-                      from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a
-                      left join fcbov.sttm_cust_account_custom b on(a.cust_ac_no=b.cust_ac_no)
-                      left join fcbov.STTM_TEMPLATE_text_EE_CU c on (b.template_name=c.template_name and a.text_field_name=c.field_name)
+                      from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a
+                      left join FCUBS.sttm_cust_account_custom b on(a.cust_ac_no=b.cust_ac_no)
+                      left join FCUBS.STTM_TEMPLATE_text_EE_CU c on (b.template_name=c.template_name and a.text_field_name=c.field_name)
 
                       union all
 
@@ -1538,12 +1538,12 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                            , b.template_name template_name
                            , c.field_position field_position --poate fi null
                            , 'Date' type_field
-                      from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a
-                      left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
-                      left join fcbov.STTM_TEMPLATE_date_EE_CU c on (b.template_name=c.template_name and a.date_field_name=c.field_name)
+                      from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a
+                      left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no=b.cust_ac_no)
+                      left join FCUBS.STTM_TEMPLATE_date_EE_CU c on (b.template_name=c.template_name and a.date_field_name=c.field_name)
 
                   ) p1,
-                  fcbov.cstb_clearing_master clr
+                  FCUBS.cstb_clearing_master clr
                   , stg_trn_daily_log e--bv_all_ac_entries e --2/21/2020 e incet
                   where (1 = 1)
                   and e.trn_dt = wproces.pr_bank_date
@@ -1581,9 +1581,9 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                                 , b.template_name          template_name
                                 , c.field_position         field_position --poate fi null
                                 , 'Num'                    type_field
-                          from fcbov.sttm_template_num_rt_ee_cu a
-                          left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                          left join fcbov.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
+                          from FCUBS.sttm_template_num_rt_ee_cu a
+                          left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                          left join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
 
                           union all
 
@@ -1595,9 +1595,9 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                                 , b.template_name   template_name
                                 , c.field_position  field_position --poate fi null
                                 , 'Text'            type_field
-                          from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a
-                          left join  fcbov.sttm_cust_account_custom b on a.cust_ac_no=b.cust_ac_no
-                          left join  fcbov.STTM_TEMPLATE_text_EE_CU c on b.template_name=c.template_name and a.text_field_name=c.field_name
+                          from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a
+                          left join  FCUBS.sttm_cust_account_custom b on a.cust_ac_no=b.cust_ac_no
+                          left join  FCUBS.STTM_TEMPLATE_text_EE_CU c on b.template_name=c.template_name and a.text_field_name=c.field_name
 
                           union all
 
@@ -1609,12 +1609,12 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                                 , b.template_name                         template_name
                                 , c.field_position                        field_position --poate fi null
                                 , 'Date'                                  type_field
-                          from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a
-                          left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                          left join fcbov.STTM_TEMPLATE_date_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
+                          from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a
+                          left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                          left join FCUBS.STTM_TEMPLATE_date_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
 
                   ) p1
-                  , fcbov.detb_rtl_teller casa
+                  , FCUBS.detb_rtl_teller casa
                   , stg_trn_daily_log e
                   where e.trn_dt = wproces.pr_bank_date
                   and p1.xref = casa.xref
@@ -1653,10 +1653,10 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                        from (select *
                              from (select t.*,
                                           row_number() over (partition by CONTRACT_REF_NO, text_field_name order by event_seq_no desc) rn
-                                   from fcbov.SITB_TEMPLATE_TEXT_EE_CU t)
+                                   from FCUBS.SITB_TEMPLATE_TEXT_EE_CU t)
                              where rn = 1) a
-                       left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       left join fcbov.STTM_TEMPLATE_text_EE_CU c on (b.template_name = c.template_name and a.text_field_name = c.field_name)
+                       left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       left join FCUBS.STTM_TEMPLATE_text_EE_CU c on (b.template_name = c.template_name and a.text_field_name = c.field_name)
 
                        union all
 
@@ -1667,11 +1667,11 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                               , b.template_name          template_name
                               , c.field_position         field_position --poate fi null
                               , 'Num'                    type_field
-                       from fcbov.SITB_TEMPLATE_NUM_EE_CU a
-                       left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       left join fcbov.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
+                       from FCUBS.SITB_TEMPLATE_NUM_EE_CU a
+                       left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       left join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on (b.template_name = c.template_name and a.num_field_name = c.field_name)
                        where a.event_seq_no = (select max(event_seq_no)
-                                               from fcbov.SITB_TEMPLATE_NUM_EE_CU
+                                               from FCUBS.SITB_TEMPLATE_NUM_EE_CU
                                                where a.CONTRACT_REF_NO = CONTRACT_REF_NO and a.num_field_name = num_field_name)
 
                        union all
@@ -1683,11 +1683,11 @@ and PATB_IN_TXN.txn_ref_no=PATB_IN_TXN_DETAIL.txn_ref_no;
                               , b.template_name                         template_name
                               , c.field_position                        field_position --poate fi null
                               , 'Date'                                  type_field
-                       from fcbov.SITB_TEMPLATE_DATE_EE_CU a
-                       left join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       left join fcbov.STTM_TEMPLATE_DATE_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
+                       from FCUBS.SITB_TEMPLATE_DATE_EE_CU a
+                       left join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       left join FCUBS.STTM_TEMPLATE_DATE_EE_CU c on (b.template_name = c.template_name and a.date_field_name = c.field_name)
                        where a.event_seq_no = (select max(event_seq_no)
-                                               from fcbov.SITB_TEMPLATE_DATE_EE_CU
+                                               from FCUBS.SITB_TEMPLATE_DATE_EE_CU
                                                where  a.CONTRACT_REF_NO = CONTRACT_REF_NO and a.date_field_name = date_field_name)
                   ) p2
                   , stg_trn_daily_log dlog

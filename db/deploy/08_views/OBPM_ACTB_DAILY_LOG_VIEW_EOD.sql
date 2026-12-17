@@ -34,7 +34,7 @@ fcc.RELATED_AC_ENTRY_SR_NO,
 tmpldet_template_id,
 TRANSFER_TYPE,
 TMPL_DB_CR
-from fcbov.ACTB_DAILY_LOG@fcrptprd fcc
+from FCUBS.ACTB_DAILY_LOG@fcrptprd fcc
 INNER join (select a.*, b.tmpldet_trn_code, b.tmpldet_template_id from bv_templates a, bv_template_details b where a.tmpl_id=b.TMPLDET_TEMPLATE_ID and b.tmpldet_status='1') bv_template_details
           on (fcc.TRN_CODE=bv_template_details.tmpldet_trn_code
               and fcc.module like bv_template_details.like_module

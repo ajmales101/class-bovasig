@@ -45,7 +45,7 @@ begin
   EXECUTE IMMEDIATE 'TRUNCATE TABLE stg_sof_ictb_icalc_brn_cr';
   INSERT INTO stg_sof_ictb_icalc_brn_cr(SOF_ACC, SOF_PROD, SOF_TO_DT, NO_OF_BRNS, PID, Creation_Date)
   select ACC, PROD, TO_DT, count(DISTINCT BRN) as NO_OF_BRNS, pidproces, sysdate
-  from fcbov.ictb_icalc_stmt_ee_cu
+  from FCUBS.ictb_icalc_stmt_ee_cu
   where
   to_dt between pstart_date and
   pend_date
@@ -145,7 +145,7 @@ INSTR(result, '.') + 1,
 10)))
 over(partition by acc, to_dt, ude_id, ude_value order by to_dt) as suma,
 t.*
-from fcbov.ictb_icalc_stmt_ee_cu t, stg_sof_ictb_icalc_brn_cr BRANCH
+from FCUBS.ictb_icalc_stmt_ee_cu t, stg_sof_ictb_icalc_brn_cr BRANCH
 where ude_id like 'CR%'
 AND ACC = T.ACC
 AND PROD = t.PROD
@@ -163,7 +163,7 @@ AND sof_prod = T.PROD
 AND VALUE_DT = TO_DT + 1)))
 t)
 where rn = 1) i
-inner join fcbov.cstm_product t on i.prod = t.product_code
+inner join FCUBS.cstm_product t on i.prod = t.product_code
 where (1=1)
 and to_dt between pstart_date and pend_date;
 wcnt := SQL%ROWCOUNT;
@@ -208,14 +208,14 @@ wcnt := SQL%ROWCOUNT;
     , acc, brn, prod, ude_value
     from (
       select row_number() over (partition by acc, value_date order by ude_value desc) rn,t.*
-      from   fcbov.ictb_icalc_stmt_ee_cu t
+      from   FCUBS.ictb_icalc_stmt_ee_cu t
       where UDE_ID like 'DR%'
       and t.brn = decode ((select count(DISTINCT BRN)
-      from   fcbov.ictb_icalc_stmt_ee_cu
+      from   FCUBS.ictb_icalc_stmt_ee_cu
               where acc =t.acc AND PROD = T.PROD AND TO_DT=T.TO_DT
               group by acc,PROD,TO_DT)
               ,1,T.brn, (SELECT DISTINCT AC_BRANCH
-                                         FROM fcbov.ACVW_ALL_aC_ENTRIES
+                                         FROM FCUBS.ACVW_ALL_aC_ENTRIES
                                         WHERE AC_NO = ACC
                                           AND MODULE = 'IC'
                                           AND EVENT = 'ILIQ'
@@ -225,7 +225,7 @@ wcnt := SQL%ROWCOUNT;
     and to_dt between pstart_date and pend_date --STATEMENT PERIOD
     group by acc,brn,prod ,ude_value
   )i
-  inner join   fcbov.cstm_product t on i.prod=t.product_code
+  inner join   FCUBS.cstm_product t on i.prod=t.product_code
   where (1=1)
   order by i.ude_value desc;
   wcnt := SQL%ROWCOUNT;

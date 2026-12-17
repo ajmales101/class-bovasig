@@ -57,7 +57,7 @@ execute immediate 'alter session enable parallel dml';
 
 
 
---## Inserare tranzactiile VAT din BV_ALL_AC_ENTRIES_V  (ce se regasesc in fcbov.VATB_DAILY_LOG@fcrptprd)
+--## Inserare tranzactiile VAT din BV_ALL_AC_ENTRIES_V  (ce se regasesc in FCUBS.VATB_DAILY_LOG@fcrptprd)
 insert into STG_VAT_BV_ALL_AC_ENTRIES( --CPRD-7505
  trn_ref_no
 ,process_id
@@ -178,7 +178,7 @@ select /*+ PARALLEL */
 ,product
 ,sysdate
 from  BV_ALL_AC_ENTRIES_V
-where trn_ref_no in (select trn_ref_no from fcbov.VATB_DAILY_LOG@fcrptprd);
+where trn_ref_no in (select trn_ref_no from FCUBS.VATB_DAILY_LOG@fcrptprd);
 commit;
 
 message_log
@@ -232,10 +232,10 @@ t3.PRODUCT_CODE as CATEGORY_OF_SERVICE,
 t3.PRODUCT_DESCRIPTION as DESCRIPTION_OF_SERVICE,
 'admin',
 sysdate
-from fcbov.VATB_DAILY_LOG@fcrptprd t--Tabel tranzactii vat in momentul rulari
+from FCUBS.VATB_DAILY_LOG@fcrptprd t--Tabel tranzactii vat in momentul rulari
 LEFT JOIN STG_VAT_BV_ALL_AC_ENTRIES t1 ON t1.AC_ENTRY_SR_NO=t.TRN_SERIAL--ziua de azi+history
-LEFT JOIN fcbov.STTM_BRANCH@fcrptprd t2 ON t1.AC_BRANCH=t2.BRANCH_CODE--pt branch
-LEFT JOIN fcbov.cstm_product@fcrptprd t3 on t1.PRODUCT=t3.product_code--pt category of service si service description
+LEFT JOIN FCUBS.STTM_BRANCH@fcrptprd t2 ON t1.AC_BRANCH=t2.BRANCH_CODE--pt branch
+LEFT JOIN FCUBS.cstm_product@fcrptprd t3 on t1.PRODUCT=t3.product_code--pt category of service si service description
 where
 t.INV_STATUS  in ('N','C')
 and t.CUST_NO is not null and t.INV_TYPE is not null and t.INV_RECPT_NO is not null;
@@ -255,7 +255,7 @@ message_log
 --### DACA PRODUCT DESCRIPTION A RAMAS NULL ( ASA A ZIS UN INDIAN SA FAC )
 merge /*+ PARALLEL */ into STG_VAT_TRANSACTIONS a
 using(
-SELECT A.ADDL_TEXT,A.REFERENCE_NO FROM fcbov.CSTB_ADDL_TEXT@fcrptprd A --CPRD-7505
+SELECT A.ADDL_TEXT,A.REFERENCE_NO FROM FCUBS.CSTB_ADDL_TEXT@fcrptprd A --CPRD-7505
 inner join STG_VAT_BV_ALL_AC_ENTRIES B on (A.EVNT_SEQ_NO = B.EVENT_SR_NO and A.REFERENCE_NO =B.TRN_REF_NO )
    where B.AUTH_STAT = 'A'
    AND B.BALANCE_UPD <>'T'
@@ -308,8 +308,8 @@ select /*+ PARALLEL */
        nvl(t.LCY_VAT_AMT,0)*nvl(t.QUANTITY,1)*case when t.INV_TYPE='C' then -1 else 1 end as VAT,
        nvl(t.LCY_AMT_EX_VAT,0)*nvl(t.QUANTITY,1)*case when t.INV_TYPE='C' then -1 else 1 end as SUB_TOTAL,
        CUST_NAME,CUST_ADDR1,CUST_ADDR2,CUST_ADDR3,CUST_ADDR4,nvl(cc.description,COUNTRY),VAT_NO
-from fcbov.VATB_DAILY_LOG@fcrptprd t
-LEFT JOIN  fcbov.sttm_country@fcrptprd cc ON t.country=cc.country_code
+from FCUBS.VATB_DAILY_LOG@fcrptprd t
+LEFT JOIN  FCUBS.sttm_country@fcrptprd cc ON t.country=cc.country_code
 where
 t.INV_STATUS  in ('N','C')
 and t.CUST_NO is not null
@@ -373,7 +373,7 @@ using(
           t1.trn_id,t2.AC_NO as TXN_ACCOUNT,t3.Ac_Desc
         from STG_VAT_TRANSACTIONS t1--Toate tranzactiile de pe procesul asta
                INNER JOIN STG_VAT_BV_ALL_AC_ENTRIES t2 ON t1.TRN_REF_NO = t2.TRN_REF_NO--Pasi tranzactiie , vreo 5-10 pe tranzactie
-               INNER JOIN fcbov.sttm_cust_account@fcrptprd t3 ON t3.CUST_AC_NO=t2.AC_NO--Client curent
+               INNER JOIN FCUBS.sttm_cust_account@fcrptprd t3 ON t3.CUST_AC_NO=t2.AC_NO--Client curent
         where t2.DRCR_IND = 'D'
         --and t2.AMOUNT_TAG <> 'TXN_AMT'
         AND T2.CUST_GL = 'A'
@@ -396,7 +396,7 @@ using(
           t1.trn_id,t2.AC_NO as TXN_ACCOUNT--,t3.Ac_Desc
         from STG_VAT_TRANSACTIONS t1--Toate tranzactiile de pe procesul asta
                INNER JOIN STG_VAT_BV_ALL_AC_ENTRIES t2 ON t1.TRN_REF_NO = t2.TRN_REF_NO--Pasi tranzactiie , vreo 5-10 pe tranzactie
-               INNER JOIN fcbov.sttm_cust_account@fcrptprd t3 ON t3.CUST_AC_NO=t2.AC_NO--Client curent
+               INNER JOIN FCUBS.sttm_cust_account@fcrptprd t3 ON t3.CUST_AC_NO=t2.AC_NO--Client curent
         where t2.DRCR_IND = 'D'
         and t2.AMOUNT_TAG='TXN_AMT'
         and t1.process_id=pidproces
@@ -454,10 +454,10 @@ merge /*+ PARALLEL */ into VAT_STATEMENTS c using(
   nvl(cc.description,a.country_code) as country,t.trn_id,t.process_id
   from STG_VAT_TRANSACTIONS t
   inner join STG_VAT_BV_ALL_AC_ENTRIES t1 ON t1.trn_ref_no=t.trn_ref_no--join pe trn_ref_no (multe tranzactii)
-  inner join fcbov.sttm_cust_account@fcrptprd a on a.cust_no=t.cust_no and a.cust_ac_no=t1.ac_no--elimina conturile care nu-s ale customer
+  inner join FCUBS.sttm_cust_account@fcrptprd a on a.cust_no=t.cust_no and a.cust_ac_no=t1.ac_no--elimina conturile care nu-s ale customer
   inner join VAT_TRANSACTION_STATEMENT b on b.id_trn=t.trn_id and b.id_proces=t.process_id--ca sa ia stmt_id
   inner join VAT_STATEMENTS c on b.id_stmt=c.stmt_id and b.id_proces=c.process_id--ca sa ia stmt_id
-  LEFT JOIN  fcbov.sttm_country@fcrptprd cc ON a.country_code=cc.country_code
+  LEFT JOIN  FCUBS.sttm_country@fcrptprd cc ON a.country_code=cc.country_code
   where t.process_id=pidproces
   and t.lcy_amt_inc_vat=t1.lcy_amount
   ) where rn=1

@@ -33,6 +33,8 @@ management:
 
 bovasig:
   environment: ${BOVASIG_ENV:GSIT}
+  fcubs-schema: ${BOVASIG_FCUBS_SCHEMA:}
+  bovsecurity-schema: ${BOVASIG_BOVSECURITY_SCHEMA:}
   java-executable: ${BOVASIG_JAVA_BIN:java}
   jar-path: ${BOVASIG_JAR:../target/class-bovasig.jar}
   working-dir: ${BOVASIG_WORK_DIR:..}

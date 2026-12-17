@@ -59,8 +59,8 @@ public class VAT_INVOICING {
             "  INNER JOIN STG_VAT_TRANSACTIONS d ON a.id_trn=d.trn_id\n" +
             " where c.process_id=? and c.status=1 order by id_stmt asc";
 
-    //update pe tabelu lor (PT CELE CU HOLDERI NU ARE ROST)
-    public static String updateStatement= "update fcbov.VATB_DAILY_LOG t set t.inv_status='G'\n" +
+    //update pe tabelu lor (PT CELE CU HOLDERI NU ARE ROST) — schema resolved dynamically via REPORT_UTILS.getSchemaName(conn)
+    public static String updateStatement = "update FCUBS.VATB_DAILY_LOG t set t.inv_status='G'\n" +
             "         where t.cust_no=? and t.inv_type=? and t.inv_recpt_no=?\n"; //sa puna G in loc de N
 
     //update pe tabelu nostru
@@ -601,7 +601,15 @@ public class VAT_INVOICING {
         //t.transform(source, consoleResult);
 
 
-        PreparedStatement pstmt = conn.prepareStatement(updateStatement);
+        String fcubsSchema = "FCUBS";
+        try {
+            fcubsSchema = REPORT_UTILS.getSchemaName(conn);
+        } catch (Exception ignored) {
+            fcubsSchema = "FCUBS";
+        }
+        String dynamicUpdateSql = "update " + fcubsSchema + ".VATB_DAILY_LOG t set t.inv_status='G'\n" +
+                "         where t.cust_no=? and t.inv_type=? and t.inv_recpt_no=?\n";
+        PreparedStatement pstmt = conn.prepareStatement(dynamicUpdateSql);
         pstmt.setString(1, s.getCustNo());
         pstmt.setString(2, s.getInvType());
         pstmt.setInt(3, s.getInvRecptNo());

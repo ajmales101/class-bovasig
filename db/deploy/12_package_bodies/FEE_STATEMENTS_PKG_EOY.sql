@@ -239,7 +239,7 @@ sqlstmt varchar2(4000);
 
 pend_date date; --31 dec pentru batch sau data introdusa pentru adhoc
 
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
 wbranch varchar2(10);
 
 wcount number;
@@ -260,7 +260,7 @@ verificarea din pend_date <= pstart_date in pend_date < pstart_date
 
 modificat 10.09.2019
 am comentat inner join-ul bv_fees_account_classes, nu mai luam din ecranul nostru account_class-urile relevante
-se va face extras fee daca account_class-ul are Y pe coloana fcbov.STTM_ACCOUNT_CLASS.STMT_OF_FEES_REQ
+se va face extras fee daca account_class-ul are Y pe coloana FCUBS.STTM_ACCOUNT_CLASS.STMT_OF_FEES_REQ
 
 modificat 11.09.2019
 conform CUAT-1176 -> am adaugat inca 3 coloane pentru cr_interest_rt
@@ -273,7 +273,7 @@ pentru CUAT-1176 am modificat amount_tag=ILIQ cu -> and t.amount_tag in ('ILIQ',
 modificat 11.11.2019
 pentru CUAT-1176 ->  am creat un tabel nou: bv_fees_mgr_accrued_eoy  in care pun dobanda acumulata inainte de migrare
 -afisez in extras de fiecare data, va fi <> 0 doar la un singur extras. (primul/al 2-lea/ ....)
-+ am adaugat  la tabelele din fcbov
++ am adaugat  la tabelele din FCUBS
 
 modificat 14.11.2019
 pentru CUAT-2545 -> suma din bv_all_ac_entries de pe fcy_amount (era lcy_amount)
@@ -322,7 +322,7 @@ begin
    raise exceptie;
 end;
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -381,7 +381,7 @@ message_log
       created_by,
       date_created
   )
-    with a as (select cust_ac_no/*,branch_code*/ from fcbov.sttm_cust_account
+    with a as (select cust_ac_no/*,branch_code*/ from FCUBS.sttm_cust_account
          minus select cust_ac_no/*,branch_code*/ from bv_fees_mgr_accrued_eoy)
     select t.cust_ac_no,
           t.branch_code,
@@ -390,7 +390,7 @@ message_log
           'N',
           nvl(wproces.pr_created_by,'admin'),
           sysdate
-    from fcbov.sttm_cust_account t
+    from FCUBS.sttm_cust_account t
     inner join a on (a.cust_ac_no=t.cust_ac_no /*and a.branch_code=t.branch_code*/)
  ;
  commit;
@@ -441,13 +441,13 @@ using
   ,bv.past_closed_account --FCRC-1705 D.
   ,bv.closed_statement_date --FCRC-1705 D.
   ,bv.accset_closed_stmt_flag
-  from fcbov.sttm_cust_account ac
+  from FCUBS.sttm_cust_account ac
   --inner join bv_fees_account_classes f on (f.account_class=ac.account_class and status=1) --sa iau doar conturile care au account_class din lista incarcata!
-  inner join fcbov.STTM_CUSTOMER t on(t.CUSTOMER_NO=ac.cust_no and t.customer_type='I') --modificat 22.12.2021 - CPRD-4954 ---t.customer_category='PERSONAL')--sa ia conturile care au categoria='PERSONAL' --CGST-1348
-  inner join fcbov.sttm_account_class cl on (ac.account_class=cl.account_class)
-  --2.2.21--left join fcbov.CYTM_CCY_COUNTRY_MAP_MASTER c on (c.country_code=ac.country_code and ac.ccy=c.currency_code and c.maintenance_country='MT')
-  left join fcbov.sttm_country cc on cc.country_code=ac.country_code--Modificat 3 2 2021
-  left join fcbov.STTM_CUST_ACCOUNT_CUSTOM cu on cu.cust_ac_no=ac.cust_ac_no and cu.branch_code=ac.branch_code
+  inner join FCUBS.STTM_CUSTOMER t on(t.CUSTOMER_NO=ac.cust_no and t.customer_type='I') --modificat 22.12.2021 - CPRD-4954 ---t.customer_category='PERSONAL')--sa ia conturile care au categoria='PERSONAL' --CGST-1348
+  inner join FCUBS.sttm_account_class cl on (ac.account_class=cl.account_class)
+  --2.2.21--left join FCUBS.CYTM_CCY_COUNTRY_MAP_MASTER c on (c.country_code=ac.country_code and ac.ccy=c.currency_code and c.maintenance_country='MT')
+  left join FCUBS.sttm_country cc on cc.country_code=ac.country_code--Modificat 3 2 2021
+  left join FCUBS.STTM_CUST_ACCOUNT_CUSTOM cu on cu.cust_ac_no=ac.cust_ac_no and cu.branch_code=ac.branch_code
   left join bv_fees_account_set bv on bv.cust_ac_no=ac.cust_ac_no   --FCRC-1705 D.
   --pentru country (addres_line5)
   where nvl(cl.STMT_OF_FEES_REQ,'N')='Y'
@@ -595,7 +595,7 @@ EXECUTE IMMEDIATE 'ALTER SESSION ENABLE PARALLEL DML'; --Doru 20.11.2024
               from (select cust_ac_no, /*branch_code ,*/start_stmt_date from bv_fees_account_set_eoy) acc,--@@@Modificare1.3
                    (select ac_no,
                            /*branch_code ac_branch,*/ TRN_DT--@@@Modificare1.3
-                    from bv_all_ac_entries a --FCBOV.ACVW_ALL_AC_ENTRIES a
+                    from bv_all_ac_entries a --FCUBS.ACVW_ALL_AC_ENTRIES a
                     where (1 = 1)
                       and dont_showin_stmt = 'N') stm
               where (1 = 1)
@@ -624,7 +624,7 @@ EXECUTE IMMEDIATE 'ALTER SESSION ENABLE PARALLEL DML'; --Doru 20.11.2024
          from (select ac_no, trn_dt/*, ac_branch*/--@@@Modificare2.3
                from (select cust_ac_no/*, branch_code*/ from bv_fees_account_set_eoy) acc,--@@@Modificare2.3
                     (select ac_no, /*branch_code ac_branch,*/ TRN_DT--@@@Modificare 2.3
-                     from bv_all_ac_entries a --FCBOV.ACVW_ALL_AC_ENTRIES a
+                     from bv_all_ac_entries a --FCUBS.ACVW_ALL_AC_ENTRIES a
                      where (1 = 1)
                        and dont_showin_stmt = 'N') stm
                where (1 = 1)
@@ -648,7 +648,7 @@ EXECUTE IMMEDIATE 'ALTER SESSION ENABLE PARALLEL DML'; --Doru 20.11.2024
       --NEW 2192021
       merge into bv_fees_account_set_eoy a
       using(
-      SELECT *  FROM fcbov.sttm_cust_account b WHERE b.AC_OPEN_DATE > pend_date
+      SELECT *  FROM FCUBS.sttm_cust_account b WHERE b.AC_OPEN_DATE > pend_date
       ) baza
       on(a.cust_ac_no=baza.cust_ac_no)
       when matched then update
@@ -728,7 +728,7 @@ a.ac_no
 ,'' PRODUCT_DESCRIPTION
 from bv_all_ac_entries a
 inner join bv_fees_account_set_eoy f on (f.cust_ac_no=a.ac_no)
-inner join fcbov.STTMS_TRN_CODE_CHG_DETAIL t on t.trn_code=a.trn_code
+inner join FCUBS.STTMS_TRN_CODE_CHG_DETAIL t on t.trn_code=a.trn_code
 where (1=1)
 and (a.trn_dt >= f.start_stmt_date)
 and (a.trn_dt <= pend_date) --pana la end date
@@ -744,7 +744,7 @@ DBMS_UTILITY.EXEC_DDL_STATEMENT('create index stg_fees_trn_ini_eoy_IDX2 on stg_f
 
 --update pe unit_fee
 merge into stg_fees_trn_ini_eoy t
-using(select unit_fee,trn_code from fcbov.sttm_trn_code_feelog_cu) baza
+using(select unit_fee,trn_code from FCUBS.sttm_trn_code_feelog_cu) baza
 on (baza.trn_code=t.trn_code)
 when matched then update
   set t.unit_fee=baza.unit_fee;
@@ -784,9 +784,9 @@ pidproces
 ,a.amount
 ,a.drcr_ind
 from stg_fees_trn_ini_eoy a
-Left join FCBOV.DETB_RTL_TELLER d ON (a.TRN_REF_NO=d.TRN_REF_NO)
-left join fcbov.CSTB_CONTRACT c on c.contract_ref_no= a.TRN_REF_NO
-Left join fcbov.cstm_product b on b.product_code = nvl(c.product_code,d.product_code)
+Left join FCUBS.DETB_RTL_TELLER d ON (a.TRN_REF_NO=d.TRN_REF_NO)
+left join FCUBS.CSTB_CONTRACT c on c.contract_ref_no= a.TRN_REF_NO
+Left join FCUBS.cstm_product b on b.product_code = nvl(c.product_code,d.product_code)
 );
 commit;
 
@@ -829,7 +829,7 @@ commit;
   select prod, pidproces, sysdate, ude_id
   from (
     SELECT DISTINCT PROD, ude_id
-    FROM  FCBOV.ICTB_UDEVALS
+    FROM  FCUBS.ICTB_UDEVALS
     where (1=1)
     and ude_id IN ('CR_INT_RATE_T1','CR_INT_RATE_T2','CR_INT_RATE_T3','CR_INT_RATE_T4','DR_INT_RATE')
   );
@@ -935,7 +935,7 @@ commit;
     sysdate,
     brn||acc,
     nvl(wproces.pr_created_by,'admin')
-  from FCBOV.ictb_acc_pr;
+  from FCUBS.ictb_acc_pr;
   commit;
 --end if;
 
@@ -950,7 +950,7 @@ using(
   from
   (
     SELECT brn, acc, a.prod, a.ccy
-    FROM stg_fee_ictb_acc_pr_eoy a --FCBOV.ictb_acc_pr
+    FROM stg_fee_ictb_acc_pr_eoy a --FCUBS.ictb_acc_pr
          , stg_fee_interest_prod_eoy b
     where a.prod=b.prod
     and b.ude_id='DR_INT_RATE'
@@ -960,7 +960,7 @@ using(
     from
     (SELECT prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
       , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-      FROM  FCBOV.ICTB_UDEVALS
+      FROM  FCUBS.ICTB_UDEVALS
       where (1=1)
       and ude_id= 'DR_INT_RATE'
       AND (1=case when NVL(RATE,0) <> 0 then 1
@@ -1001,7 +1001,7 @@ using(
   from
   (
     SELECT brn, acc, a.prod, a.ccy , a.brn_acc
-    FROM stg_fee_ictb_acc_pr_eoy a --FCBOV.ictb_acc_pr
+    FROM stg_fee_ictb_acc_pr_eoy a --FCUBS.ictb_acc_pr
          , stg_fee_interest_prod_eoy b
     where a.prod=b.prod
     and b.ude_id='DR_INT_RATE'
@@ -1011,7 +1011,7 @@ using(
     from
     (SELECT prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
       , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-      FROM  FCBOV.ICTB_UDEVALS
+      FROM  FCUBS.ICTB_UDEVALS
       where (1=1)
       and ude_id= 'DR_INT_RATE'
       /*AND (1=case when NVL(RATE,0) <> 0 then 1
@@ -1059,7 +1059,7 @@ using(
       from
       (
         SELECT brn, acc, a.prod, a.ccy ,b.ude_id
-        FROM stg_fee_ictb_acc_pr_eoy a --FCBOV.ictb_acc_pr
+        FROM stg_fee_ictb_acc_pr_eoy a --FCUBS.ictb_acc_pr
              , stg_fee_interest_prod_eoy b
         where a.prod=b.prod
         and b.ude_id in ('CR_INT_RATE_T1','CR_INT_RATE_T2','CR_INT_RATE_T3','CR_INT_RATE_T4') --='CR_INT_RATE_T1'
@@ -1069,7 +1069,7 @@ using(
         from
         (SELECT prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
           , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-          FROM  FCBOV.ICTB_UDEVALS
+          FROM  FCUBS.ICTB_UDEVALS
           where (1=1)
           and ude_id in ('CR_INT_RATE_T1','CR_INT_RATE_T2','CR_INT_RATE_T3','CR_INT_RATE_T4') --= 'CR_INT_RATE_T1'
           /*AND (1=case when NVL(RATE,0) <> 0 then 1
@@ -1118,7 +1118,7 @@ using(
       from
       (
         SELECT brn, acc, a.prod, a.ccy , a.brn_acc ,b.ude_id
-        FROM stg_fee_ictb_acc_pr_eoy a --FCBOV.ictb_acc_pr
+        FROM stg_fee_ictb_acc_pr_eoy a --FCUBS.ictb_acc_pr
              , stg_fee_interest_prod_eoy b
         where a.prod=b.prod
         and b.ude_id in ('CR_INT_RATE_T1','CR_INT_RATE_T2','CR_INT_RATE_T3','CR_INT_RATE_T4') --='CR_INT_RATE_T1'
@@ -1128,7 +1128,7 @@ using(
         from
         (SELECT prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
           , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-          FROM  FCBOV.ICTB_UDEVALS
+          FROM  FCUBS.ICTB_UDEVALS
           where (1=1)
           and ude_id in ('CR_INT_RATE_T1','CR_INT_RATE_T2','CR_INT_RATE_T3','CR_INT_RATE_T4') --= 'CR_INT_RATE_T1'
           /*AND (1=case when NVL(RATE,0) <> 0 then 1
@@ -1258,8 +1258,8 @@ bv_fee_statements_sq.nextval--fees_id
 ,s.cr_rate_code_flag --CREQ-828 D.
 ,s.dr_rate_code_flag  --CREQ-828 D.
 from bv_fees_account_set_eoy s
-left join fcbov.cstm_product a on (dr_product=a.product_code)
-left join fcbov.cstm_product b on (cr_product=b.product_code)
+left join FCUBS.cstm_product a on (dr_product=a.product_code)
+left join FCUBS.cstm_product b on (cr_product=b.product_code)
 where  current_status_flag='Y'
 and (1= case when /*(prun_type='eoy' and */accset_final_flag='Y' then 1
              else 0 end)
@@ -1380,7 +1380,7 @@ commit;
 merge into bv_fees_statements_eoy s
 using (
   select sum(result) suma,acc ,brn
-  from fcbov.ictb_icalc_stmt_ee_cu i
+  from FCUBS.ictb_icalc_stmt_ee_cu i
   inner join bv_fees_statements_eoy t on (i.acc=t.account_number and i.brn=t.branch_code)
   where  i.ude_id like 'CR%' --in ('CR_INT_RATE_T1')
   and i.to_dt between t.date_from and t.date_to --value_date
@@ -1624,7 +1624,7 @@ end;
   EXECUTE IMMEDIATE 'TRUNCATE TABLE stg_sof_ictb_icalc_brn_cr';  
   INSERT INTO stg_sof_ictb_icalc_brn_cr(SOF_ACC, SOF_PROD, SOF_TO_DT, NO_OF_BRNS, PID, Creation_Date)
   select ACC, PROD, TO_DT, count(DISTINCT BRN) as NO_OF_BRNS, pidproces, sysdate
-  from fcbov.ictb_icalc_stmt_ee_cu
+  from FCUBS.ictb_icalc_stmt_ee_cu
   where
   to_dt between pstart_date and
   pend_date
@@ -1725,7 +1725,7 @@ INSTR(result, '.') + 1,
 10)))
 over(partition by acc, to_dt, ude_id, ude_value order by to_dt) as suma,
 t.*
-from fcbov.ictb_icalc_stmt_ee_cu t, stg_sof_ictb_icalc_brn_cr BRANCH
+from FCUBS.ictb_icalc_stmt_ee_cu t, stg_sof_ictb_icalc_brn_cr BRANCH
 where ude_id like 'CR%'
 AND ACC = T.ACC
 AND PROD = t.PROD
@@ -1743,7 +1743,7 @@ AND sof_prod = T.PROD
 AND VALUE_DT = TO_DT + 1)))
 t)
 where rn = 1) i
-inner join fcbov.cstm_product t on i.prod = t.product_code
+inner join FCUBS.cstm_product t on i.prod = t.product_code
 where (1=1)
 and to_dt between pstart_date and pend_date;
 wcnt := SQL%ROWCOUNT;
@@ -1785,10 +1785,10 @@ wcnt := SQL%ROWCOUNT;
                ude_value
           from (select row_number() over(partition by acc, value_date order by ude_value desc, to_dt) rn,--22.05.2025 CPRD-12063 --added to_dt
                        t.*
-                  from fcbov.ictb_icalc_stmt_ee_cu t
+                  from FCUBS.ictb_icalc_stmt_ee_cu t
                  where UDE_ID like 'CR%'
                    and t.brn = decode((select count(DISTINCT BRN)
-                                        from fcbov.ictb_icalc_stmt_ee_cu
+                                        from FCUBS.ictb_icalc_stmt_ee_cu
                                        where acc = t.acc
                                          AND PROD = T.PROD
                                          AND TO_DT = T.TO_DT
@@ -1796,7 +1796,7 @@ wcnt := SQL%ROWCOUNT;
                                       1,
                                       T.brn,
                                       (SELECT DISTINCT AC_BRANCH
-                                         FROM fcbov.ACVW_ALL_aC_ENTRIES
+                                         FROM FCUBS.ACVW_ALL_aC_ENTRIES
                                         WHERE AC_NO = ACC
                                           AND MODULE = 'IC'
                                           AND EVENT = 'ILIQ'
@@ -1806,7 +1806,7 @@ wcnt := SQL%ROWCOUNT;
          where rn = 1
            and to_dt between pstart_date and pend_date --STATEMENT PERIOD  
          group by acc, brn, prod, ude_value) i
- inner join fcbov.cstm_product t on i.prod = t.product_code
+ inner join FCUBS.cstm_product t on i.prod = t.product_code
  order by i.ude_value desc;
   wcnt := SQL%ROWCOUNT;
   commit;
@@ -1850,14 +1850,14 @@ wcnt := SQL%ROWCOUNT;
     , acc, brn, prod, ude_value
     from (
       select row_number() over (partition by acc, value_date order by ude_value desc) rn,t.*
-      from   fcbov.ictb_icalc_stmt_ee_cu t
+      from   FCUBS.ictb_icalc_stmt_ee_cu t
       where UDE_ID like 'DR%'
       and t.brn = decode ((select count(DISTINCT BRN)
-      from   fcbov.ictb_icalc_stmt_ee_cu
+      from   FCUBS.ictb_icalc_stmt_ee_cu
               where acc =t.acc AND PROD = T.PROD AND TO_DT=T.TO_DT
               group by acc,PROD,TO_DT)
               ,1,T.brn, (SELECT DISTINCT AC_BRANCH
-                                         FROM fcbov.ACVW_ALL_aC_ENTRIES
+                                         FROM FCUBS.ACVW_ALL_aC_ENTRIES
                                         WHERE AC_NO = ACC
                                           AND MODULE = 'IC'
                                           AND EVENT = 'ILIQ'
@@ -1867,7 +1867,7 @@ wcnt := SQL%ROWCOUNT;
     and to_dt between pstart_date and pend_date --STATEMENT PERIOD
     group by acc,brn,prod ,ude_value
   )i
-  inner join   fcbov.cstm_product t on i.prod=t.product_code
+  inner join   FCUBS.cstm_product t on i.prod=t.product_code
   where (1=1)
   order by i.ude_value desc;
   wcnt := SQL%ROWCOUNT;

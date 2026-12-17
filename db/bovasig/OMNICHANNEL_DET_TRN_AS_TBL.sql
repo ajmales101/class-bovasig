@@ -2,8 +2,8 @@
 --  DDL for Function OMNICHANNEL_DET_TRN_AS_TBL
 --------------------------------------------------------
 
-  CREATE OR REPLACE EDITIONABLE FUNCTION "BOVASIG"."OMNICHANNEL_DET_TRN_AS_TBL" ---(pac_no IN fcbov.actb_daily_log.ac_no%TYPE, pdata IN DATE)
-(pac_no IN fcbov.actb_daily_log.ac_no%TYPE,  pdata_from in date, pdate_to IN DATE,ptrnno in Number)
+  CREATE OR REPLACE EDITIONABLE FUNCTION "BOVASIG"."OMNICHANNEL_DET_TRN_AS_TBL" ---(pac_no IN FCUBS.actb_daily_log.ac_no%TYPE, pdata IN DATE)
+(pac_no IN FCUBS.actb_daily_log.ac_no%TYPE,  pdata_from in date, pdate_to IN DATE,ptrnno in Number)
     RETURN omnichannel_tbl_trn_det_record PIPELINED
     IS
     exceptie EXCEPTION;
@@ -12,9 +12,9 @@
     tabel2       omnichannel_tbl_trn_det_record;--tabel returnat
     windx2 number;
     tabel_ordonat omnichannel_tbl_trn_det_record;
-    wcust_no     fcbov.sttm_cust_account.cust_no%TYPE;
-    wdata_mig    bovsecurity.bv_system_parameters.fcc_start_date%TYPE;
-    wdatabancara fcbov.sttm_dates.today%TYPE;
+    wcust_no     FCUBS.sttm_cust_account.cust_no%TYPE;
+    wdata_mig    BOVASIG.bv_system_parameters.fcc_start_date%TYPE;
+    wdatabancara FCUBS.sttm_dates.today%TYPE;
     wtemplateid  number;--calcul template id
     wtransfer_type varchar2(50);--calcul transfer type
     wdetails1 varchar2(4000);--calcul detalii
@@ -94,7 +94,7 @@ BEGIN
     BEGIN
         SELECT cust_no
         INTO wcust_no
-        FROM fcbov.sttm_cust_account
+        FROM FCUBS.sttm_cust_account
         WHERE cust_ac_no = pac_no
           AND ROWNUM = 1;
     EXCEPTION
@@ -108,7 +108,7 @@ BEGIN
     BEGIN
         SELECT fcc_start_date
         INTO wdata_mig
-        FROM bovsecurity.bv_system_parameters
+        FROM BOVASIG.bv_system_parameters
         WHERE ROWNUM = 1;
     EXCEPTION
         WHEN NO_DATA_FOUND
@@ -119,7 +119,7 @@ BEGIN
     BEGIN
         SELECT t.today
         INTO wdatabancara
-        FROM fcbov.sttm_dates t
+        FROM FCUBS.sttm_dates t
         WHERE t.branch_code = '301'
           AND ROWNUM = 1;
     EXCEPTION
@@ -162,7 +162,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
 
     begin
       select type_value into run_obpm
-      from fcbov.sttm_static_type
+      from FCUBS.sttm_static_type
       where type_name = 'BOVASIG-24X7-OBPM-INTERROGATION'
       order by checker_dt_stamp;
     exception
@@ -178,7 +178,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
 
         select case
             when exists (select 1
-                           from  fcbov.actb_daily_log
+                           from  FCUBS.actb_daily_log
                            where ac_no = pac_no--ac no
                            and trn_code <> 'MGR'
                            and nvl(delete_stat, 'N') <> 'D'
@@ -209,13 +209,13 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
          --### GOOD COST 3
          ,
           w_linked_entries AS (SELECT /*+ INLINE */ cust_ac_no, joint_holder_code, joint_holder_description
-                               from fcbov.sttm_ac_linked_entities
+                               from FCUBS.sttm_ac_linked_entities
                               -- where joint_holder_code = wcust_no --CPRD-12618
           )
          --### GOOD COST 3
          ,
           w_cust_account AS (SELECT /*+ INLINE */ cust_ac_no, cust_no, record_stat, account_type
-                             FROM fcbov.sttm_cust_account
+                             FROM FCUBS.sttm_cust_account
                              -- where cust_no = wcust_no --CPRD-12618
           )
          --### GOOD COST 11
@@ -260,8 +260,8 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                    t.amt,
                                    RTRIM(XMLAGG(XMLELEMENT(e, t.check_no || ';')).extract('//text()'), ',') AS cheque_no
                             FROM (SELECT DISTINCT a.account_no, b.ent_dt, b.amt, a.check_no
-                                  FROM fcbov.ICTB_ENTRIES_HISTORY b
-                                           inner join fcbov.fbtb_ovd_cu a
+                                  FROM FCUBS.ICTB_ENTRIES_HISTORY b
+                                           inner join FCUBS.fbtb_ovd_cu a
                                                       on (b.acc = a.account_no AND b.prod = 'CRCH' AND b.ent_dt = a.brn_ovddate)
                                   where b.acc = pac_no
                                  ) t
@@ -284,24 +284,24 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                                      dl.product,
                                                      dl.event,
                                                      dl.event_sr_no
-                          from fcbov.actb_daily_log dl
+                          from FCUBS.actb_daily_log dl
                           where dl.trn_dt = wdatabancara
                            and ac_entry_sr_no > wmaxentrysr--##### NEW --NU SUNT SIGUR DACA TREBUIE CONDITIA ASTA...
                             and exists(select 1
-                                       from fcbov.actb_daily_log t
+                                       from FCUBS.actb_daily_log t
                                        where t.ac_no = pac_no
                                        and ac_entry_sr_no > wmaxentrysr--##### NEW
                                        and t.trn_ref_no = dl.trn_ref_no)--### cost 12
           )
          , max_event_num as (select max(event_seq_no) max_event, contract_ref_no, num_field_name
-                             from fcbov.SITB_TEMPLATE_NUM_EE_CU
+                             from FCUBS.SITB_TEMPLATE_NUM_EE_CU
                              group by contract_ref_no, num_field_name
       )
          , max_event_text as (select max(event_seq_no) max_event, contract_ref_no, text_field_name
-                              from fcbov.SITB_TEMPLATE_TEXT_EE_CU
+                              from FCUBS.SITB_TEMPLATE_TEXT_EE_CU
                               group by contract_ref_no, text_field_name)
          , max_event_date as (select max(event_seq_no) max_event, contract_ref_no, date_field_name
-                              from fcbov.SITB_TEMPLATE_DATE_EE_CU
+                              from FCUBS.SITB_TEMPLATE_DATE_EE_CU
                               group by contract_ref_no, date_field_name)
          --### GOOD COST 26
          --@@@ DETALII UTILITI
@@ -314,7 +314,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      a.cpty_name  field_val, --modificat 10.04.2020
                      1            field_position,
                      b.ac_entry_sr_no
-              from fcbov.pctb_contract_master a
+              from FCUBS.pctb_contract_master a
                        inner join w_daily_log b on (a.cust_ac_no = b.ac_no and b.trn_ref_no = a.prod_ref_no)
               where b.delete_stat <> 'D'
               UNION ALL
@@ -324,12 +324,12 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      to_char(a.num_field_val) field_val, --modificat 10.04.2020
                      c.field_position,
                      e.ac_entry_sr_no
-              from fcbov.sttm_template_num_rt_ee_cu a
-                       inner join fcbov.STTM_TEMPLATE_NUM_EE_CU c on a.num_field_name = c.field_name
+              from FCUBS.sttm_template_num_rt_ee_cu a
+                       inner join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on a.num_field_name = c.field_name
                        inner join w_daily_log e on a.xref = e.EXTERNAL_REF_NO
-                       inner join fcbov.detb_rtl_teller casa
+                       inner join FCUBS.detb_rtl_teller casa
                                   on (casa.xref = a.xref and casa.record_stat = 'A' and casa.auth_stat = 'A')
-                       inner join fcbov.sttm_cust_account_custom b
+                       inner join FCUBS.sttm_cust_account_custom b
                                   on (b.cust_ac_no = a.cust_ac_no and b.template_name = c.template_name)
               union all
               select a.cust_ac_no     cust_ac_no,
@@ -337,12 +337,12 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      a.text_field_val field_val, --modificat 10.04.2020
                      c.field_position,
                      e.ac_entry_sr_no
-              from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a
-                       inner join fcbov.STTM_TEMPLATE_text_EE_CU c on a.text_field_name = c.field_name
+              from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a
+                       inner join FCUBS.STTM_TEMPLATE_text_EE_CU c on a.text_field_name = c.field_name
                        inner join w_daily_log e on a.xref = e.EXTERNAL_REF_NO
-                       inner join fcbov.detb_rtl_teller casa
+                       inner join FCUBS.detb_rtl_teller casa
                                   on (casa.xref = a.xref and casa.record_stat = 'A' and casa.auth_stat = 'A')
-                       inner join fcbov.sttm_cust_account_custom b
+                       inner join FCUBS.sttm_cust_account_custom b
                                   on (b.cust_ac_no = a.cust_ac_no and b.template_name = c.template_name)
               union all
               select a.cust_ac_no                            cust_ac_no,
@@ -350,12 +350,12 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      to_char(a.date_field_val, 'dd/mm/yyyy') field_val, --modificat 10.04.2020
                      c.field_position,
                      e.ac_entry_sr_no
-              from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a
-                       inner join fcbov.STTM_TEMPLATE_date_EE_CU c on a.date_field_name = c.field_name
+              from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a
+                       inner join FCUBS.STTM_TEMPLATE_date_EE_CU c on a.date_field_name = c.field_name
                        inner join w_daily_log e on a.xref = e.EXTERNAL_REF_NO
-                       inner join fcbov.detb_rtl_teller casa
+                       inner join FCUBS.detb_rtl_teller casa
                                   on (casa.xref = a.xref and casa.record_stat = 'A' and casa.auth_stat = 'A')
-                       inner join fcbov.sttm_cust_account_custom b
+                       inner join FCUBS.sttm_cust_account_custom b
                                   on (b.cust_ac_no = a.cust_ac_no and b.template_name = c.template_name)--### COST 25
               UNION ALL
               --CLEARING DATA
@@ -364,12 +364,12 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      to_char(a.num_field_val) field_val, --modificat 10.04.2020
                      c.field_position,
                      e.ac_entry_sr_no
-              from fcbov.sttm_template_num_rt_ee_cu a
-                       inner join fcbov.STTM_TEMPLATE_NUM_EE_CU c on a.num_field_name = c.field_name
+              from FCUBS.sttm_template_num_rt_ee_cu a
+                       inner join FCUBS.STTM_TEMPLATE_NUM_EE_CU c on a.num_field_name = c.field_name
                        inner join w_daily_log e on a.xref = e.EXTERNAL_REF_NO
-                       inner join fcbov.cstb_clearing_master casa
+                       inner join FCUBS.cstb_clearing_master casa
                                   on (casa.xref = a.xref and casa.record_stat = 'O' and casa.auth_stat = 'A')
-                       inner join fcbov.sttm_cust_account_custom b
+                       inner join FCUBS.sttm_cust_account_custom b
                                   on (b.cust_ac_no = a.cust_ac_no and b.template_name = c.template_name)
               union all
               select a.cust_ac_no     cust_ac_no,
@@ -377,12 +377,12 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      a.text_field_val field_val, --modificat 10.04.2020
                      c.field_position,
                      e.ac_entry_sr_no
-              from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a
-                       inner join fcbov.STTM_TEMPLATE_text_EE_CU c on a.text_field_name = c.field_name
+              from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a
+                       inner join FCUBS.STTM_TEMPLATE_text_EE_CU c on a.text_field_name = c.field_name
                        inner join w_daily_log e on a.xref = e.EXTERNAL_REF_NO
-                       inner join fcbov.cstb_clearing_master casa
+                       inner join FCUBS.cstb_clearing_master casa
                                   on (casa.xref = a.xref and casa.record_stat = 'O' and casa.auth_stat = 'A')
-                       inner join fcbov.sttm_cust_account_custom b
+                       inner join FCUBS.sttm_cust_account_custom b
                                   on (b.cust_ac_no = a.cust_ac_no and b.template_name = c.template_name)
               union all
               select a.cust_ac_no                            cust_ac_no,
@@ -390,12 +390,12 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      to_char(a.date_field_val, 'dd/mm/yyyy') field_val, --modificat 10.04.2020
                      c.field_position,
                      e.ac_entry_sr_no
-              from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a
-                       inner join fcbov.STTM_TEMPLATE_date_EE_CU c on a.date_field_name = c.field_name
+              from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a
+                       inner join FCUBS.STTM_TEMPLATE_date_EE_CU c on a.date_field_name = c.field_name
                        inner join w_daily_log e on a.xref = e.EXTERNAL_REF_NO
-                       inner join fcbov.cstb_clearing_master casa
+                       inner join FCUBS.cstb_clearing_master casa
                                   on (casa.xref = a.xref and casa.record_stat = 'O' and casa.auth_stat = 'A')
-                       inner join fcbov.sttm_cust_account_custom b
+                       inner join FCUBS.sttm_cust_account_custom b
                                   on (b.cust_ac_no = a.cust_ac_no and b.template_name = c.template_name)--### COST 25
                    ----pana aici avem costul 61
               UNION ALL
@@ -405,9 +405,9 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      a.text_field_val field_val, --modificat 10.04.2020
                      c.field_position field_position,
                      dlog.ac_entry_sr_no
-              from fcbov.SITB_TEMPLATE_TEXT_EE_CU a
-                       INNER JOIN fcbov.sttm_cust_account_custom b ON (a.cust_ac_no = b.cust_ac_no)
-                       INNER JOIN fcbov.STTM_TEMPLATE_text_EE_CU c
+              from FCUBS.SITB_TEMPLATE_TEXT_EE_CU a
+                       INNER JOIN FCUBS.sttm_cust_account_custom b ON (a.cust_ac_no = b.cust_ac_no)
+                       INNER JOIN FCUBS.STTM_TEMPLATE_text_EE_CU c
                                   ON (b.template_name = c.template_name and a.text_field_name = c.field_name)
                        INNER JOIN w_daily_log dlog on (a.contract_ref_no = dlog.trn_ref_no)
                        INNER JOIN max_event_text ON (a.contract_ref_no = max_event_text.contract_ref_no and
@@ -419,9 +419,9 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      to_char(a.num_field_val) field_val, --modificat 10.04.2020
                      c.field_position         field_position,
                      dlog.ac_entry_sr_no
-              from fcbov.SITB_TEMPLATE_NUM_EE_CU a
-                       INNER JOIN fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       INNER JOIN fcbov.STTM_TEMPLATE_NUM_EE_CU c
+              from FCUBS.SITB_TEMPLATE_NUM_EE_CU a
+                       INNER JOIN FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       INNER JOIN FCUBS.STTM_TEMPLATE_NUM_EE_CU c
                                   on (b.template_name = c.template_name and a.num_field_name = c.field_name)
                        INNER JOIN w_daily_log dlog ON (a.contract_ref_no = dlog.trn_ref_no)
                        INNER JOIN max_event_num ON (a.contract_ref_no = max_event_num.contract_ref_no and
@@ -433,9 +433,9 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      to_char(a.date_field_val, 'dd/mm/yyyy') field_val, --modificat 10.04.2020
                      c.field_position                        field_position,
                      dlog.ac_entry_sr_no
-              from fcbov.SITB_TEMPLATE_DATE_EE_CU a
-                       inner join fcbov.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
-                       inner join fcbov.STTM_TEMPLATE_DATE_EE_CU c
+              from FCUBS.SITB_TEMPLATE_DATE_EE_CU a
+                       inner join FCUBS.sttm_cust_account_custom b on (a.cust_ac_no = b.cust_ac_no)
+                       inner join FCUBS.STTM_TEMPLATE_DATE_EE_CU c
                                   on (b.template_name = c.template_name and a.date_field_name = c.field_name)
                        inner join w_daily_log dlog on (a.contract_ref_no = dlog.trn_ref_no)
                        inner join max_event_date on (a.contract_ref_no = max_event_date.contract_ref_no
@@ -482,7 +482,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                w_utility_det.det4,
                                w_utility_det.det5,
                                'Y' AS utility_account_flag
-                        FROM w_daily_log actb --fcbov.actb_daily_log actb
+                        FROM w_daily_log actb --FCUBS.actb_daily_log actb
                                  INNER JOIN w_utility_det ON (actb.ac_entry_sr_no = w_utility_det.ac_entry_sr_no and
                                                               actb.ac_no = w_utility_det.cust_ac_no)
                         WHERE actb.drcr_ind = 'C'
@@ -503,9 +503,9 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                              lead(ude_eff_dt, 1,
                                   to_date('01.01.3000', 'dd.mm.yyyy'))
                                   over (partition by cond_key, prod order by ude_eff_dt asc) as next_dt
-                      from fcbov.ictb_udevals
+                      from FCUBS.ictb_udevals
                       where ude_id = 'INTEREST_RATE')
-         --, w_system_params as (select fcc_start_date from bovsecurity.bv_system_parameters where ho_branch_code = '301')
+         --, w_system_params as (select fcc_start_date from BOVASIG.bv_system_parameters where ho_branch_code = '301')
          --@@@ SELECT TRANZACTII
          --### GOOD
          ,
@@ -513,7 +513,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                       when s.account_type = 'Y' then case
                                                                          when dl.TRN_CODE = 'ITS' and dl.DRCR_IND = 'D'
                                                                              and exists(select 1
-                                                                                        from fcbov.actb_daily_log pp
+                                                                                        from FCUBS.actb_daily_log pp
                                                                                         where dl.ac_no = pp.ac_no
                                                                                           and pp.value_dt <> ictm.int_start_date
                                                                                           AND pp.value_dt = dl.value_dt
@@ -521,7 +521,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                                                                           and dl.lcy_amount = pp.lcy_amount
                                                                                           and pp.drcr_ind = 'C')
                                                                              and not exists(select 1
-                                                                                            from fcbov.actb_daily_log pp
+                                                                                            from FCUBS.actb_daily_log pp
                                                                                             where dl.trn_ref_no = pp.trn_ref_no
                                                                                               AND pp.value_dt = dl.value_dt
                                                                                               and pp.trn_code = 'ITS'
@@ -542,7 +542,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                                                          when dl.TRN_CODE = 'TLQ'
                                                                              and dl.DRCR_IND = 'D'
                                                                              AND exists(SELECT a.ac_no
-                                                                                        FROM fcbov.actb_daily_log a
+                                                                                        FROM FCUBS.actb_daily_log a
                                                                                         where a.drcr_ind = 'C'
                                                                                           and a.trn_dt = dl.trn_dt
                                                                                           and a.lcy_amount = dl.lcy_amount
@@ -641,10 +641,10 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                   dl."RELATED_AC_ENTRY_SR_NO",
                                   dl."DONT_SHOWIN_STMT_FEE",
                                   cltb.field_char_7 --adaugat pt CREQ-423 --06.10.2021
-                           FROM fcbov.actb_daily_log dl
-                                    inner join fcbov.sttm_cust_account s on (dl.ac_no = s.cust_ac_no)
-                                    Left join FCBOV.STTM_TRN_CODE ON (STTM_TRN_CODE.TRN_CODE = dl.TRN_CODE)
-                                    left join fcbov.ICTMS_ACC ictm on (dl.ac_branch = ictm.brn and dl.ac_no = ictm.acc)
+                           FROM FCUBS.actb_daily_log dl
+                                    inner join FCUBS.sttm_cust_account s on (dl.ac_no = s.cust_ac_no)
+                                    Left join FCUBS.STTM_TRN_CODE ON (STTM_TRN_CODE.TRN_CODE = dl.TRN_CODE)
+                                    left join FCUBS.ICTMS_ACC ictm on (dl.ac_branch = ictm.brn and dl.ac_no = ictm.acc)
                                     left join udevals on (dl.ac_branch || dl.ac_no = udevals.cond_key
                                and dl.product = udevals.prod
                                and dl.value_dt between udevals.ude_eff_dt and udevals.next_dt
@@ -663,7 +663,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                                             esn,
                                                             field_char_7,
                                                             row_number() over (partition by account_number,esn order by esn) rn
-                                                     from fcbov.cltb_account_event_userdef
+                                                     from FCUBS.cltb_account_event_userdef
                                                     )
                                                where rn = 1
                            ) cltb
@@ -688,7 +688,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                         from (select instr_no,
                                      contract_ref_no,
                                      row_number() over (partition by contract_ref_no order by version_no desc) rn
-                              from FCBOV.ISTM_INSTR_TXN c)
+                              from FCUBS.ISTM_INSTR_TXN c)
                         where rn = 1)
          --### GOOD COST 4
          , --@@@ AICI MERGE FACUT CU MAX
@@ -719,7 +719,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                               AC_ENTRY_REF_NO,
                               cust_ac_no,
                               cust_ac_brn
-                       from fcbov.PCTB_CONTRACT_MASTER t
+                       from FCUBS.PCTB_CONTRACT_MASTER t
                        where cust_ac_no = pac_no
                       )
                  where rn = 1)--### INDEX AM CREAT PE CUST_AC_NO
@@ -730,7 +730,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                              from (select field_val_6,
                                           contract_ref_no,
                                           row_number() over (partition by contract_ref_no order by version_no desc) as rn
-                                   from fcbov.cstm_contract_userdef_fields)
+                                   from FCUBS.cstm_contract_userdef_fields)
                              where rn = 1)
          --@@@ AICI MERGE FACUT CU MAX $$$$$$$$$$
          , CONTRACT_MASTER as (select dr_account,
@@ -761,8 +761,8 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                             c.contract_ref_no,
                                             row_number()
                                                     over (partition by c.contract_ref_no order by c.event_seq_no desc) rn
-                                     from FCBOV.FTTB_CONTRACT_MASTER c --FTTBS_CONTRACT_MASTER
-                                        --inner join fcbov.actb_daily_log tr on (c.contract_ref_no=tr.trn_ref_no)
+                                     from FCUBS.FTTB_CONTRACT_MASTER c --FTTBS_CONTRACT_MASTER
+                                        --inner join FCUBS.actb_daily_log tr on (c.contract_ref_no=tr.trn_ref_no)
                                         --where tr.ac_no = '40021555510'
                                     )
                                where rn = 1
@@ -777,7 +777,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                     internal_remarks,
                                     contract_ref_no,
                                     row_number() over (partition by contract_ref_no order by event_seq_no desc) rn
-                             from FCBOV.sitb_contract_master c)
+                             from FCUBS.sitb_contract_master c)
                        where rn = 1
       )
          --@@@ IACI MERGE CU MAX ASTA E CEL MAI RAU $$$$$$$$$$$$$$$$$
@@ -789,8 +789,8 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                            t.value_date,
                            row_number()
                                    over (partition by t.contract_ref_no order by t.event_seq_no desc, nvl(t.ex_rate, 0) desc) rn
-                    from fcbov.ISTBS_CONTRACTIS t)
-                   --left join fcbov.cstb_contract tt--CE ROST ARE ACEST JOIN AICI $$$$$$$$$$
+                    from FCUBS.ISTBS_CONTRACTIS t)
+                   --left join FCUBS.cstb_contract tt--CE ROST ARE ACEST JOIN AICI $$$$$$$$$$
                    --on (t.contract_ref_no = tt.contract_ref_no and t.event_seq_no = tt.latest_event_seq_no))
               where rn = 1
           )
@@ -1625,7 +1625,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                    null                                                                  as running_balance,
                    null                                                                  as nr_trn
             FROM w_tranzactii dl
-                     Left join FCBOV.DETB_RTL_TELLER rtl ON (dl.TRN_REF_NO = rtl.TRN_REF_NO) --rtl
+                     Left join FCUBS.DETB_RTL_TELLER rtl ON (dl.TRN_REF_NO = rtl.TRN_REF_NO) --rtl
             --JOIN #2
                      Left join CONTRACT_MASTER FTTBS_CONTRACT_MASTER
                                on (FTTBS_CONTRACT_MASTER.contract_ref_no = dl.TRN_REF_NO and
@@ -1635,9 +1635,9 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                      Left join cm ON (dl.TRN_REF_NO = cm.AC_ENTRY_REF_NO --cm
                 and dl.ac_no = cm.cust_ac_no
                 and dl.ac_branch = cm.cust_ac_brn) --JOIN #5
-                     Left join fcbov.CSTB_CC_PAYMENT_DTLS t ON (dl.TRN_REF_NO = t.trn_ref_no) --t
+                     Left join FCUBS.CSTB_CC_PAYMENT_DTLS t ON (dl.TRN_REF_NO = t.trn_ref_no) --t
             --JOIN #6
-                     Left join fcbov.CATMS_STOP_PAYMENTS c on (dl.TRN_REF_NO = c.trn_ref_no --c
+                     Left join FCUBS.CATMS_STOP_PAYMENTS c on (dl.TRN_REF_NO = c.trn_ref_no --c
                 and dl.ac_no = c.account
                 and dl.ac_branch = c.branch) --JOIN #7
                      Left join w_tmpl_det tmpl_det on (dl.TRN_CODE = tmpl_det.tmpldet_trn_code
@@ -1649,7 +1649,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                             else 0 end --putem sa o punem si pe asta
                 ) --tmpl_det
             --JOIN #8 Nu pare sa afecteze mare chestie ( FOLOSESTE INDEX )
-                     Left join fcbov.ISTBS_CONTRACTIS
+                     Left join FCUBS.ISTBS_CONTRACTIS
                                on (ISTBS_CONTRACTIS.contract_ref_no = dl.TRN_REF_NO --ISTBS_CONTRACTIS
                                    and ISTBS_CONTRACTIS.event_seq_no = dl.event_sr_no
                                    and
@@ -1663,13 +1663,13 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                                    ISTBS_CONTRACTIS_ex.value_date = dl.value_dt) --JOIN #10 Foloseste index, range scan
                      Left join sitb_cm on (sitb_cm.contract_ref_no = dl.TRN_REF_NO) --sitb_cm
             --JOIN #11 Foloseste unique index
-                     Left join fcbov.cstb_clearing_master cstb_cm on (cstb_cm.REFERENCE_NO = dl.trn_ref_no) --cstb_cm
+                     Left join FCUBS.cstb_clearing_master cstb_cm on (cstb_cm.REFERENCE_NO = dl.trn_ref_no) --cstb_cm
             --JOIN #12
-                     Left join fcbov.DETB_RT_MIC_MASTER_EE_CU rt_m on (rt_m.ext_ref_no = rtl.xref --rt_m
+                     Left join FCUBS.DETB_RT_MIC_MASTER_EE_CU rt_m on (rt_m.ext_ref_no = rtl.xref --rt_m
                 and to_char(rt_m.cr_ac_no) = rtl.txn_acc
                 and rt_m.cr_ac_brn = rtl.txn_branch) --JOIN #13
                      Left join cstm_c_userdef on (cstm_c_userdef.contract_ref_no = dl.trn_ref_no) --JOIN #14
-                     Left join fcbov.CSTBS_ADDL_TEXT cstb_additional_text
+                     Left join FCUBS.CSTBS_ADDL_TEXT cstb_additional_text
                                on (dl.trn_ref_no = cstb_additional_text.reference_no--FOLOSESTE UNIQUE INDEX
                                    and dl.event_sr_no = cstb_additional_text.evnt_seq_no) --pentru CPRD-260
                 --JOIN #15
@@ -1678,7 +1678,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
                 and dl.fcy_amount = w_chq_numbers.amt) --JOIN #16
                      Left join w_utility_det on (dl.ac_no = w_utility_det.cust_ac_no and
                                                  dl.ac_entry_sr_no = w_utility_det.ac_entry_sr_no) --w_utility_det*/
-                     left join fcbov.cstm_product w_product
+                     left join FCUBS.cstm_product w_product
                                on (dl.product = w_product.product_code and w_product.record_stat = 'O' AND
                                    w_product.auth_stat = 'A')
                      left join bv_stmt_utility_except wutilexcept on
@@ -1691,7 +1691,7 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
           and tot.product_code = w_trn_det.product
           and tot.event_code = w_trn_det.event
           and tot.event_sr_no = w_trn_det.event_sr_no)
-               left join fcbov.sttm_cust_account cust_acc on (tot.other_account = cust_acc.cust_ac_no) --cust_acc
+               left join FCUBS.sttm_cust_account cust_acc on (tot.other_account = cust_acc.cust_ac_no) --cust_acc
                left join w_holderi ON (tot.ac_no = w_holderi.stcust_ac_no
           And tot.other_account = w_holderi.drcust_ac_no);
 
@@ -1704,20 +1704,20 @@ date_to:= NVL(pdate_to, wdatabancara);                     --CREQ-938
 
 --Luam current balance --CREQ-938
 
-select acy_curr_balance into wac_no_current_balance from fcbov.sttm_cust_account where cust_ac_no=pac_no;
+select acy_curr_balance into wac_no_current_balance from FCUBS.sttm_cust_account where cust_ac_no=pac_no;
 
    -- IF runselect='Y' THEN--##### NEW
 
         IF nvl(run_obpm,'Y')='Y' THEN--##### NEW  CPRD-13962: added run_obpm
         with
          w_linked_entries AS (SELECT /*+ INLINE */ cust_ac_no, joint_holder_code, joint_holder_description
-                                     from fcbov.sttm_ac_linked_entities
+                                     from FCUBS.sttm_ac_linked_entities
                                      where joint_holder_code = wcust_no
                 )
                --### GOOD COST 3
                ,
                 w_cust_account AS (SELECT /*+ INLINE */ cust_ac_no, cust_no, record_stat, account_type
-                                   FROM fcbov.sttm_cust_account
+                                   FROM FCUBS.sttm_cust_account
                                    where cust_no = wcust_no
                 )
                --### GOOD COST 11
@@ -1810,7 +1810,7 @@ select acy_curr_balance into wac_no_current_balance from fcbov.sttm_cust_account
         ,details6
         ,details7
         from s1
-        left join fcbov.sttm_cust_account cust_acc on
+        left join FCUBS.sttm_cust_account cust_acc on
         (case when tmpl_id in (26, 27) then details6 else ac_no end = cust_acc.cust_ac_no)
         left join w_holderi ON (ac_no = w_holderi.stcust_ac_no -- acopera bine si 26 si 27
         And case when tmpl_id in (26, 27) then details6 else ac_no end  = w_holderi.drcust_ac_no))

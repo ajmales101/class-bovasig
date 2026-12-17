@@ -7,7 +7,7 @@ set define off;
 
 exceptie exception;
 wmesaj varchar2(4000);
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
 who_branch_code varchar2(3);
 wbv_sttm_dates bv_sttm_dates%rowtype;
 result varchar2(4000);
@@ -36,13 +36,13 @@ begin
 creat de:carmen
 data: martie 2019
 modificat: 02.05.2019 (am apelat add_manual_process cu bank_date-1)
-scop: verifica daca s-a schimbat data bancara in fcbov.sttm_dates,
+scop: verifica daca s-a schimbat data bancara in FCUBS.sttm_dates,
       si daca avem statusul P pe tabela fcc_orion.bptb_dw_progress
       atunci: face update in tabela bv_sttm_dates cu noua data bancara
               si apeleaza pachetele pentru generarea extraselor/rapoartelor.
 
 modificat 12.09.2019
-am adaugat verificarea datei bancare din raportare cu today de la noi si cu prev de la fcbov
+am adaugat verificarea datei bancare din raportare cu today de la noi si cu prev de la FCUBS
 
 modificat 25.11.2019
 nu se punea today pe bv_sttm_dates, ramanea null si nu pleca is_eod
@@ -55,7 +55,7 @@ modificat 06.08.2020
 am scos pcont si pmotiv din parametrii functiei statementgen_adhoc.accounts_set
 
 modificat 13.05.2021
-pentru CREQ-541 - am adaugat 3 inserturi in fcbov.bov_handoff_readiness (BOVASIG_EOD_STARTED, BOVASIG_DAILY_TRN_END, BOVASIG_EOD_DATA_END)
+pentru CREQ-541 - am adaugat 3 inserturi in FCUBS.bov_handoff_readiness (BOVASIG_EOD_STARTED, BOVASIG_DAILY_TRN_END, BOVASIG_EOD_DATA_END)
 
 08.09.2023, victor, CPRD 8392 EOD blocked on 01.08.2023, split get_daily_log in 3 different steps
 
@@ -90,7 +90,7 @@ pr_type poate fi:
 */
 
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -110,10 +110,10 @@ end if;
 
 --de adus tranzactiile din daily_log
 --insertul in bv_sttm_dates
---insert into bv_sttm_dates select t.*, 'carmen',sysdate from fcbov.sttm_dates t where branch_code=301
+--insert into bv_sttm_dates select t.*, 'carmen',sysdate from FCUBS.sttm_dates t where branch_code=301
 
 begin
-  select ho_branch_code into who_branch_code from bovsecurity.bv_system_parameters where type='FCUBE';
+  select ho_branch_code into who_branch_code from BOVASIG.bv_system_parameters where type='FCUBE';
 exception
   when no_data_found then
   wmesaj:='No data found - head office branch code!';
@@ -122,15 +122,15 @@ end;
 
 if wsystemparams.fcc_start_date is null then --verific daca data la care incepe sa ruleze pe flex este null
   --fac update cu data primei tranzactii
-  update bovsecurity.bv_system_parameters
-  set fcc_start_date = (select min(trn_dt) from fcbov.acvw_all_ac_entries)
+  update BOVASIG.bv_system_parameters
+  set fcc_start_date = (select min(trn_dt) from FCUBS.acvw_all_ac_entries)
   , date_updated = sysdate -- sa stim cand s-a inserat fcc_start_date
   , updated_by = 'admin' --sau sa pun is_eod?
   where ho_branch_code=who_branch_code;
   commit;
 
   begin --iau iar datele din bv_system_parameters (fcc_start_date a fost actualizat)
-      select * into wsystemparams from bovsecurity.bv_system_parameters a; --wsystemparams modificat
+      select * into wsystemparams from BOVASIG.bv_system_parameters a; --wsystemparams modificat
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -159,9 +159,9 @@ begin--verific daca s-a schimbat data bancara si daca avem P pe fcc_orion
   select case when f.today<>b.today then 'OK' else 'not EOD' end,f.today,f.next_working_day,f.PREV_WORKING_DAY,b.today
   into weod, wbanking_date,wnext_working_day,wprevbanking_date--data bancara
   ,wtoday_bv_sttm_dates
-  from fcbov.sttm_dates f
+  from FCUBS.sttm_dates f
   inner join bv_sttm_dates b on b.branch_code=f.branch_code
-  inner join fcbov.bov_handoff_readiness fcc on (b.today=fcc.system_date)
+  inner join FCUBS.bov_handoff_readiness fcc on (b.today=fcc.system_date)
   --inner join fcc_orion.BPTB_DW_TABLES b on (fcc.table_id=b.table_id and fcc.table_name=b.table_name)
   where (1=1)
   and  b.branch_code=who_branch_code
@@ -195,11 +195,11 @@ exception
 end;
 
 begin --verific baza de date de raportare
-  select a.today into wtoday_raportare from fcbov.sttm_dates@fcrptprd a
+  select a.today into wtoday_raportare from FCUBS.sttm_dates@fcrptprd a
   where a.branch_code=who_branch_code;
 
   if (wtoday_raportare<>wprevbanking_date) then
-    wmesaj:='today (from sttm_dates@fcrptprd) <> prev_working_day (from fcbov.sttm_dates)!';
+    wmesaj:='today (from sttm_dates@fcrptprd) <> prev_working_day (from FCUBS.sttm_dates)!';
     raise exceptie;
   end if;
 
@@ -210,7 +210,7 @@ begin --verific baza de date de raportare
 
 exception
   when no_data_found then
-  wmesaj:='today - no data found from fcbov.sttm_dates@fcrptprd!';
+  wmesaj:='today - no data found from FCUBS.sttm_dates@fcrptprd!';
   raise exceptie;
 end;
 
@@ -229,7 +229,7 @@ if weod='OK' then --este EOD
   ,null);
 
   --adaugat 13.05.2021 CREQ-541
-  insert into fcbov.bov_handoff_readiness(system_name,system_date, ready, created_date)
+  insert into FCUBS.bov_handoff_readiness(system_name,system_date, ready, created_date)
   values ('BOVASIG_EOD_STARTED',wprevbanking_date,'Y', sysdate);
   commit;
   --13.05.2021
@@ -288,10 +288,10 @@ if weod='OK' then --este EOD
     --on 06.05.2026 NCHR - 15806
 
      --adaugat 13.05.2021 CREQ-541
-     insert into fcbov.bov_handoff_readiness(system_name,system_date, ready, created_date)
+     insert into FCUBS.bov_handoff_readiness(system_name,system_date, ready, created_date)
      values ('BOVASIG_DAILY_TRN_END',wprevbanking_date,'Y', sysdate);
      commit;
-     insert into fcbov.bov_handoff_readiness(system_name,system_date, ready, created_date)
+     insert into FCUBS.bov_handoff_readiness(system_name,system_date, ready, created_date)
      values ('BOVASIG',wprevbanking_date,'Y', sysdate);--am lasat si asta --dupa linia asta se uita orion
      commit;
      --13.05.2021
@@ -604,7 +604,7 @@ if weod='OK' then --este EOD
 
   result:=audit_rep_pkg.insert_audit_col_schedule(to_char(wprevbanking_date,'dd/mm/yyyy'),'admin'); --mutat mai jos 26.03.2020 -> daca da eroare sa se faca extrasele
    --adaugat 13.05.2021 CREQ-541
-   insert into fcbov.bov_handoff_readiness(system_name,system_date, ready, created_date)
+   insert into FCUBS.bov_handoff_readiness(system_name,system_date, ready, created_date)
    values ('BOVASIG_EOD_DATA_END',wprevbanking_date,'Y', sysdate);
    commit;
    --DE SCOS DIN EOD_PROCESS_HANDLER.JAVA INSERTUL IN BOV HANDOFF READYNESS

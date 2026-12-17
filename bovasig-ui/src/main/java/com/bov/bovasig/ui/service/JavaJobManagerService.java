@@ -252,6 +252,12 @@ public class JavaJobManagerService {
                                       Long processId, boolean highMemory) {
         List<String> cmd = new ArrayList<>();
         cmd.add(props.getJavaExecutable());
+        if (props.getFcubsSchema() != null && !props.getFcubsSchema().isBlank()) {
+            cmd.add("-Dbovasig.fcubs.schema=" + props.getFcubsSchema().trim());
+        }
+        if (props.getBovsecuritySchema() != null && !props.getBovsecuritySchema().isBlank()) {
+            cmd.add("-Dbovasig.bovsecurity.schema=" + props.getBovsecuritySchema().trim());
+        }
         if (highMemory) {
             cmd.add("-Xms1G");
             cmd.add("-Xmx5G");

@@ -11,7 +11,7 @@
   cursor cloan_statements is select coalesce(c.branch_code,f.dr_acc_brn,l.branch_code) charge_branch_code, l.*
     from bv_loan_statements l
     left join bv_casa_account_set c on (l.charge_account=c.cust_ac_no)
-    left join fcbov.cltb_account_apps_master@fcrptprd f on (l.account_number=f.account_number and l.branch_code=f.branch_code and l.charge_account=f.dr_prod_ac)
+    left join FCUBS.cltb_account_apps_master@fcrptprd f on (l.account_number=f.account_number and l.branch_code=f.branch_code and l.charge_account=f.dr_prod_ac)
     where l.charge_flag='Y' and l.charge_status='U';
   wloan_statements cloan_statements%rowtype; -- bv_loan_statements%rowtype;
   wcr_gl bv_parametrii.pr_valoare2_en%type;
@@ -19,8 +19,8 @@
   wnarrative bv_parametrii.pr_valoare2_en%type;
   wcharge_value bv_parametrii.pr_valoare2_en%type;
   wccy bv_parametrii.pr_valoare2_en%type;
-  wdata_bancara fcbov.sttm_dates.today%type;
-  wsystemparams bovsecurity.bv_system_parameters%rowtype;
+  wdata_bancara FCUBS.sttm_dates.today%type;
+  wsystemparams BOVASIG.bv_system_parameters%rowtype;
 ----
 begin
 
@@ -71,7 +71,7 @@ exception
 end;
 
 begin --adaugat 05.11.2020 --nu era si se punea null pe coloana chg_date
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -84,16 +84,16 @@ end if;
 
   begin
   if wsystemparams.system_type<>'TEST' then --prod sau uat
-     select today into wdata_bancara from fcbov.sttm_dates where branch_code=wsystemparams.ho_branch_code;
+     select today into wdata_bancara from FCUBS.sttm_dates where branch_code=wsystemparams.ho_branch_code;
   end if;
   if wsystemparams.system_type='TEST' then
-     select today into wdata_bancara from fcbov.sttm_dates
+     select today into wdata_bancara from FCUBS.sttm_dates
      where branch_code=( select distinct branch_code from bv_loan_statements
      where charge_flag='Y' and charge_status='U' and rownum=1); --pe test o sa am un singur branch
   end if;
   exception
     when no_data_found then
-    wmesaj:='Banking date not found in fcbov.sttm_dates!';
+    wmesaj:='Banking date not found in FCUBS.sttm_dates!';
     raise exceptie;
   end;
 

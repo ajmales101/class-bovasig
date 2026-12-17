@@ -8,14 +8,14 @@
 -----------------------------
 function inverificare_cl(pprogram in varchar2, pidclient in varchar2) return varchar2 is
 wmesaj varchar2(4000);
-wdrepturi_verificare bovsecurity.h_drepturi_verificare%rowtype;
-wverificare bovsecurity.h_verificare%rowtype;
+wdrepturi_verificare BOVASIG.h_drepturi_verificare%rowtype;
+wverificare BOVASIG.h_verificare%rowtype;
 wcodverificare bv_tranzactii_verificare.tv_cod_verificare%type;
 wtrnver bv_tranzactii_verificare%rowtype;
 begin
 
 begin
-select * into wverificare from bovsecurity.h_verificare a 
+select * into wverificare from BOVASIG.h_verificare a 
 where a.aplicatie='BOVASIG' and 
       a.program=pprogram;
 wcodverificare:=wverificare.codverificare;
@@ -139,7 +139,7 @@ begin
 
 
 begin
-select to_char(today,'dd/mm/yyyy') into wdatas from fcbov.sttm_dates where branch_code='300';
+select to_char(today,'dd/mm/yyyy') into wdatas from FCUBS.sttm_dates where branch_code='300';
 exception
 when no_data_found then
  wmesaj:=eroare('lipsadataactiva',plang);
@@ -256,13 +256,13 @@ end update_parametru_g;
 function areverificare(pprogram in varchar2, puser in varchar2, pcodverificare out varchar2) return varchar2 is
 
 wmesaj varchar2(4000);
-wdrepturi_verificare bovsecurity.h_drepturi_verificare%rowtype;
-wverificare bovsecurity.h_verificare%rowtype;
+wdrepturi_verificare BOVASIG.h_drepturi_verificare%rowtype;
+wverificare BOVASIG.h_verificare%rowtype;
 
 begin
 
 begin
-select * into wverificare from bovsecurity.h_verificare a 
+select * into wverificare from BOVASIG.h_verificare a 
 where a.aplicatie='BOVASIG' and 
       a.program=pprogram;
 pcodverificare:=wverificare.codverificare;
@@ -272,7 +272,7 @@ null;
 end;
 
 begin
-select * into wdrepturi_verificare from bovsecurity.h_drepturi_verificare a
+select * into wdrepturi_verificare from BOVASIG.h_drepturi_verificare a
 where a.aplicatie='BOVASIG' and 
       a.utilizator=puser and
       a.program=pprogram;
@@ -282,7 +282,7 @@ when no_data_found then null;
 end;
 
 begin
-select * into wverificare from bovsecurity.h_verificare a 
+select * into wverificare from BOVASIG.h_verificare a 
 where a.aplicatie='BOVASIG' and
       a.program=pprogram;
 pcodverificare:=wverificare.codverificare;
@@ -328,7 +328,7 @@ wdatas varchar2(10);
 wcodverificare bv_tranzactii_verificare.tv_cod_verificare%type;
 wverificare varchar2(10);
 wtvverificare bv_tranzactii_verificare%rowtype;
-wmeniu bovsecurity.h_meniu%rowtype;
+wmeniu BOVASIG.h_meniu%rowtype;
 wnrverificare varchar2(100);
 wtrnverificare bv_tranzactii_verificare%rowtype;
 wtemp varchar2(100);
@@ -426,7 +426,7 @@ end if;
 
 begin
 
-select to_char(today,'dd/mm/yyyy') into wdatas from fcbov.sttm_dates where branch_code='300';
+select to_char(today,'dd/mm/yyyy') into wdatas from FCUBS.sttm_dates where branch_code='300';
 
 exception
 when no_data_found then
@@ -539,7 +539,7 @@ wmesaj varchar2(4000);
 begin
 
 begin
-select a.mesaj into wmesaj from bovsecurity.h_erori a
+select a.mesaj into wmesaj from BOVASIG.h_erori a
  where a.cod_eroare=pcoderoare and a.limba=plang;
 exception
  when no_data_found then 
@@ -638,12 +638,12 @@ end if;
 wdata:=to_date(pbankdate,'dd/mm/yyyy');
 
 begin
-  select prev_working_day into prevdt_fcbov from fcbov.sttm_dates where branch_code=301 and rownum=1;
+  select prev_working_day into prevdt_fcbov from FCUBS.sttm_dates where branch_code=301 and rownum=1;
 exception when no_data_found then
   null;
 end;
 begin
-  select today into today_rap from fcbov.sttm_dates@fcrptprd where branch_code=301 and rownum=1;
+  select today into today_rap from FCUBS.sttm_dates@fcrptprd where branch_code=301 and rownum=1;
 exception when no_data_found then
   null;
 end;
@@ -702,7 +702,7 @@ end if;
 if  ptype=10  then --ptype=4 or
 
   begin
-     select today into wdatatemp from fcbov.sttm_dates where branch_code=pbranch
+     select today into wdatatemp from FCUBS.sttm_dates where branch_code=pbranch
      and wdata>today;
      wmesaj:='Date is bigger than bank date!';
      raise exceptie;
@@ -843,9 +843,9 @@ is
 exceptie exception;
 wmesaj varchar2(4000);
 wbv_fees_acc bv_fees_account_classes%rowtype;
-waccount_class fcbov.sttm_account_class.account_class%type;
-wdesc fcbov.sttm_account_class.description%type;
-wdatabancara fcbov.sttm_dates.today%type;
+waccount_class FCUBS.sttm_account_class.account_class%type;
+wdesc FCUBS.sttm_account_class.description%type;
+wdatabancara FCUBS.sttm_dates.today%type;
 
 ---------------------------
 begin
@@ -873,7 +873,7 @@ end if;
 
 --get data bancara
 begin
-  select today into wdatabancara from fcbov.sttm_dates where branch_code='300';
+  select today into wdatabancara from FCUBS.sttm_dates where branch_code='300';
   exception
   when no_data_found then
       wmesaj:=eroare('Bank date not found ',plang);
@@ -890,16 +890,16 @@ if pcmd='nou' then
   null;
   end;
   
-  begin --verificare daca exista in fcbov
-  select account_class into waccount_class from fcbov.sttm_account_class  where  account_class=paccount_class;
+  begin --verificare daca exista in FCUBS
+  select account_class into waccount_class from FCUBS.sttm_account_class  where  account_class=paccount_class;
   exception
   when no_data_found then 
    wmesaj:='Not found account class: '|| paccount_class;
    raise exceptie;
   end;
   
-  begin --verificare daca exista desc in fcbov
-  select description into wdesc from fcbov.sttm_account_class  where  account_class=paccount_class and description=pdesc;
+  begin --verificare daca exista desc in FCUBS
+  select description into wdesc from FCUBS.sttm_account_class  where  account_class=paccount_class and description=pdesc;
   exception
   when no_data_found then 
    wmesaj:='Not found account class description: '|| pdesc;
@@ -995,7 +995,7 @@ is
 exceptie exception;
 wmesaj varchar2(4000);
 wbv_trn_lim BV_TRN_LIMIT_PARAMS%rowtype;
-wdatabancara fcbov.sttm_dates.today%type;
+wdatabancara FCUBS.sttm_dates.today%type;
 wday_in_month number;
 
 ---------------------------
@@ -1042,7 +1042,7 @@ if pdesc is null or length(pdesc)=0 then
 end if;
 --get data bancara
 begin
-  select today into wdatabancara from fcbov.sttm_dates where branch_code='300';
+  select today into wdatabancara from FCUBS.sttm_dates where branch_code='300';
   exception
   when no_data_found then
       wmesaj:=eroare('Bank date not found ',plang);
@@ -1147,7 +1147,7 @@ is
 exceptie exception;
 wmesaj varchar2(4000);
 wbv_tmpl_det BV_TEMPLATE_DETAILS%rowtype;
-wdatabancara fcbov.sttm_dates.today%type;
+wdatabancara FCUBS.sttm_dates.today%type;
 wday_in_month number;
 wtemplateid bv_templates.tmpl_id%type;
 
@@ -1173,7 +1173,7 @@ end if;
 
 --get data bancara
 begin
-  select today into wdatabancara from fcbov.sttm_dates where branch_code='300';
+  select today into wdatabancara from FCUBS.sttm_dates where branch_code='300';
   exception
   when no_data_found then
       wmesaj:=eroare('Bank date not found ',plang);

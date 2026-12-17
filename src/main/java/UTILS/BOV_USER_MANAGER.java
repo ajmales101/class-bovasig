@@ -102,6 +102,12 @@ public class BOV_USER_MANAGER {
             e.printStackTrace();
             return;
         }
+        String bovsecuritySchema = "BOVASIG";
+        try {
+            bovsecuritySchema = REPORT_UTILS.getBovsecuritySchemaName(connection);
+        } catch (Exception e) {
+            System.out.println("Warning: could not resolve BOVSECURITY schema, defaulting to BOVASIG: " + e.getMessage());
+        }
         //OPERATIA
         encrypt = new Encrypt();
         switch (operation){
@@ -125,7 +131,7 @@ public class BOV_USER_MANAGER {
                     parolaEncrypted=encrypt.new2Password(password);
 
                     //insert
-                    pstmt=connection.prepareStatement("insert into bovsecurity.h_utilizatori(utilizator,id,nume,prenume,cod_sucursala,blocat," +
+                    pstmt=connection.prepareStatement("insert into " + bovsecuritySchema + ".h_utilizatori(utilizator,id,nume,prenume,cod_sucursala,blocat," +
                             "creat_de,creat_la,autentificari_esuate,regenerat) " +
                             "values(?,?,'temp','temp','0','NU','BOV_USER_MANAGER',sysdate,0,"+(generare==true?"'1'":"''")+")");
                     pstmt.setString(1,userName);
@@ -167,7 +173,7 @@ public class BOV_USER_MANAGER {
                     encrypt.setPassword(password) ;
                     parolaEncrypted=encrypt.new2Password(password);
 
-                    pstmt=connection.prepareStatement("update bovsecurity.h_utilizatori set id=?,modificat_la=sysdate,modificat_de='BOV_USER_MANAGER'," +
+                    pstmt=connection.prepareStatement("update " + bovsecuritySchema + ".h_utilizatori set id=?,modificat_la=sysdate,modificat_de='BOV_USER_MANAGER'," +
                             " blocat='NU', autentificari_esuate=0,regenerat="+
                             (generare==true?"'1'":"''")+" where utilizator=?");
                     pstmt.setString(1,parolaEncrypted);

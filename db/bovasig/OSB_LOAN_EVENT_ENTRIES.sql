@@ -94,10 +94,10 @@ row_number()  over (partition by t.ACCOUNT_NUMBER order by t.event_seq_no,t.even
         ,case when ev.incr_decr_flag = 'D' then ev.STTL_ACC else EV.ACCOUNT_NUMBER end Debit_Account  --NCHR-9849
         --,ev.cr_acc  Credit_Account
         --,ev.dr_acc Debit_Account
-        ,coalesce(ev.cr_ccy,(SELECT fc.ccy FROM fcbov.sttm_cust_account fc WHERE  fc.cust_ac_no = cam.cr_prod_ac)) Credit_Account_Currency
+        ,coalesce(ev.cr_ccy,(SELECT fc.ccy FROM FCUBS.sttm_cust_account fc WHERE  fc.cust_ac_no = cam.cr_prod_ac)) Credit_Account_Currency
         --,ev.cr_ccy Credit_Account_Currency
         --,ev.dr_ccy Debit_Account_Currency
-        ,coalesce(ev.dr_ccy,(SELECT fc.ccy FROM fcbov.sttm_cust_account fc WHERE  fc.cust_ac_no = cam.dr_prod_ac)) Debit_Account_Currency
+        ,coalesce(ev.dr_ccy,(SELECT fc.ccy FROM FCUBS.sttm_cust_account fc WHERE  fc.cust_ac_no = cam.dr_prod_ac)) Debit_Account_Currency
         ,EV.EVENT_CODE EVENT_CODE
         , nvl(m.transaction_desc,ev.amount_tag) Transaction_Details
         ,ev.AMOUNT   Amount
@@ -123,7 +123,7 @@ row_number()  over (partition by t.ACCOUNT_NUMBER order by t.event_seq_no,t.even
         ,ev.event_entry_sr_no
         ,m.balance_impact_sign balance_impact_sign
         ,usrdef.field_char_6 Payment_details -- CREQ-1062 11.06.2025
-        FROM fcbov.CLTB_EVENT_ENTRIES EV
+        FROM FCUBS.CLTB_EVENT_ENTRIES EV
         inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
         inner join (select * from  BV_LOAN_COMPONENTS comp where
                     1=case when comp.component_name='PRINCIPAL' then 1
@@ -132,20 +132,20 @@ row_number()  over (partition by t.ACCOUNT_NUMBER order by t.event_seq_no,t.even
                            else 0
                     end) comp on (ev.component_name=comp.component_name)
         inner join (select event_code, max(event_descr) as event_descr
-            from fcbov.Cstb_event
+            from FCUBS.Cstb_event
             where (1=1)
             and module='CL'
             group by event_code) evdesc on (ev.event_code=evdesc.event_code)
-      --left join fcbov.cltb_account_master cam on ev.account_number = cam.account_number
-        inner join fcbov.cltb_account_master cam on ev.account_number = cam.account_number
+      --left join FCUBS.cltb_account_master cam on ev.account_number = cam.account_number
+        inner join FCUBS.cltb_account_master cam on ev.account_number = cam.account_number
       --left join BV_LOAN_ACCOUNT_SET ACC ON (EV.ACCOUNT_NUMBER=ACC.ACCOUNT_NUMBER) --NCHR-11962
-        left join  fcbov.CLTB_ACCOUNT_APPS_MASTER apps ON (EV.ACCOUNT_NUMBER=apps.ACCOUNT_NUMBER) --NCHR-11962
+        left join  FCUBS.CLTB_ACCOUNT_APPS_MASTER apps ON (EV.ACCOUNT_NUMBER=apps.ACCOUNT_NUMBER) --NCHR-11962
         left join
           (select * from
             (select row_number() over (partition by  t.ACCOUNT_NUMBER, t.COMPONENT_NAME, t.EVENT_CODE, t.EVENT_SEQ_NO
                                                  order by t.EXECUTION_DATE) as rn
                 , t.*
-                from FCBOV.CLTB_ACCOUNT_EVENTS_DIARY t
+                from FCUBS.CLTB_ACCOUNT_EVENTS_DIARY t
                 where t.account_number=pac_no
             )where rn=1
           ) c
@@ -155,19 +155,19 @@ row_number()  over (partition by t.ACCOUNT_NUMBER order by t.event_seq_no,t.even
                   and ev.component_name = case when c.component_name='ALL' then ev.component_name else c.component_name end
                   )
 
-        left join fcbov.cltbs_liq liq on (liq.account_number=ev.account_number
+        left join FCUBS.cltbs_liq liq on (liq.account_number=ev.account_number
                                           and liq.event_seq_no=ev.event_seq_no
                                           and liq.branch_code=ev.branch_code)
 
 
-        left join fcbov.acvw_all_ac_entries acvw on  (  acvw.related_account= ev.account_number -- pentru timestamp
+        left join FCUBS.acvw_all_ac_entries acvw on  (  acvw.related_account= ev.account_number -- pentru timestamp
                                                     and acvw.amount_tag     = ev.amount_tag
                                                     and acvw.value_dt       = ev.value_date
                                                     and acvw.event          = ev.event_code
                                                     and (acvw.LCY_AMOUNT=ev.amount or acvw.FCY_AMOUNT=ev.amount)
                                                     )
                                                     
-       left join fcbov.Cltb_Account_Event_Userdef usrdef on usrdef.account_number = ev.account_number -- CREQ-1062 11.06.2025  
+       left join FCUBS.Cltb_Account_Event_Userdef usrdef on usrdef.account_number = ev.account_number -- CREQ-1062 11.06.2025  
                                                          and  usrdef.BRANCH_CODE  = ev.BRANCH_CODE
                                                                   and  usrdef.esn = ev.event_Seq_no  
         WHERE  (1=1)

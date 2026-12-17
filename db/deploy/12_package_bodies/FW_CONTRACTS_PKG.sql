@@ -15,7 +15,7 @@ wcnt number;
 wLEI_number number;
 begin
   /*begin
-  SELECT MAX(today) INTO wdata_bancara FROM fcbov.sttm_dates;
+  SELECT MAX(today) INTO wdata_bancara FROM FCUBS.sttm_dates;
   exception
   when no_data_found then
   wmesaj:='Banking date not found in sttm_dates!';
@@ -26,7 +26,7 @@ begin
  --### weffective_date:=wdata_bancara;
 begin
   select field_num into wLEI_number
-  from fcbov.cstm_function_udf_fields_map
+  from FCUBS.cstm_function_udf_fields_map
   where function_id = 'STDCUSAC' and field_name = 'LEI_NUMBER';
  exception
  when no_data_found then
@@ -480,19 +480,19 @@ sysdate
 from
 (select cm.* , row_number()
 OVER (PARTITION BY contract_ref_no order by event_seq_no desc) as ordctr
-from fcbov.Fxtb_contract_master@fcrptprd cm where cm.contract_status='A' and substr(contract_ref_no,4,4) in  ('FXFW', 'FLFW', 'FXF2')
+from FCUBS.Fxtb_contract_master@fcrptprd cm where cm.contract_status='A' and substr(contract_ref_no,4,4) in  ('FXFW', 'FLFW', 'FXF2')
 ) c
 
-, fcbov.STTMS_CUSTOMER_CUSTOM@fcrptprd cl
---,fcbov.FXTM_PRODUCT_DEFINITION prod
+, FCUBS.STTMS_CUSTOMER_CUSTOM@fcrptprd cl
+--,FCUBS.FXTM_PRODUCT_DEFINITION prod
 
 ,(select r.contract_ref_no,r.bot_lcy_eqvlnt boteq,r.sold_lcy_eqvlnt soldeq
 ,r.event_seq_no,row_number()
 OVER (PARTITION BY r.contract_ref_no ORDER BY r.event_seq_no desc) AS ord
-from fcbov.fxtb_contract_revaluation@fcrptprd r --where contract_ref_no ='017FXFW180650001'
+from FCUBS.fxtb_contract_revaluation@fcrptprd r --where contract_ref_no ='017FXFW180650001'
 ) rev
-,fcbov.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
-,fcbov.sttm_cust_account@fcrptprd acc
+,FCUBS.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
+,FCUBS.sttm_cust_account@fcrptprd acc
 
 where 1=1
 and c.ordctr=1
@@ -598,7 +598,7 @@ wcnt number;
 wLEI_number number;
 begin
   /*begin
-  SELECT MAX(today) INTO wdata_bancara FROM fcbov.sttm_dates;
+  SELECT MAX(today) INTO wdata_bancara FROM FCUBS.sttm_dates;
   exception
   when no_data_found then
   wmesaj:='Banking date not found in sttm_dates!';
@@ -609,7 +609,7 @@ begin
 --weffective_date:=wdata_bancara;
 begin
   select field_num into wLEI_number
-  from fcbov.cstm_function_udf_fields_map
+  from FCUBS.cstm_function_udf_fields_map
   where function_id = 'STDCUSAC' and field_name = 'LEI_NUMBER';
  exception
  when no_data_found then
@@ -1048,18 +1048,18 @@ from
 
 (select cm.* , row_number()
 OVER (PARTITION BY contract_ref_no order by event_seq_no desc) as ordctr
-from fcbov.Fxtb_contract_master@fcrptprd cm where cm.contract_status='A' and substr(contract_ref_no,4,4) in  ('FXFW', 'FLFW', 'FXF2')
+from FCUBS.Fxtb_contract_master@fcrptprd cm where cm.contract_status='A' and substr(contract_ref_no,4,4) in  ('FXFW', 'FLFW', 'FXF2')
 ) c
-, fcbov.STTMS_CUSTOMER_CUSTOM@fcrptprd cl
---fcbov.FXTM_PRODUCT_DEFINITION prod
+, FCUBS.STTMS_CUSTOMER_CUSTOM@fcrptprd cl
+--FCUBS.FXTM_PRODUCT_DEFINITION prod
 
 ,(select r.contract_ref_no,r.bot_lcy_eqvlnt boteq,r.sold_lcy_eqvlnt soldeq
 ,r.event_seq_no,row_number()
 OVER (PARTITION BY r.contract_ref_no ORDER BY r.event_seq_no desc) AS ord
-from fcbov.fxtb_contract_revaluation@fcrptprd r --where contract_ref_no ='017FXFW180650001'
+from FCUBS.fxtb_contract_revaluation@fcrptprd r --where contract_ref_no ='017FXFW180650001'
 ) rev
-,fcbov.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
-,fcbov.sttm_cust_account acc
+,FCUBS.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
+,FCUBS.sttm_cust_account acc
 where 1=1
 and c.ordctr=1
 
@@ -1165,7 +1165,7 @@ wLEI_number number;
 exceptie exception;
 begin
   /*begin
-  SELECT MAX(today) INTO wdata_bancara FROM fcbov.sttm_dates;
+  SELECT MAX(today) INTO wdata_bancara FROM FCUBS.sttm_dates;
   exception
   when no_data_found then
   wmesaj:='Banking date not found in sttm_dates!';
@@ -1176,7 +1176,7 @@ begin
 --weffective_date:=wdata_bancara;
 begin
   select field_num into wLEI_number
-  from fcbov.cstm_function_udf_fields_map
+  from FCUBS.cstm_function_udf_fields_map
   where function_id = 'STDCUSAC' and field_name = 'LEI_NUMBER';
  exception
  when no_data_found then
@@ -1285,18 +1285,18 @@ sysdate,c.contract_ref_no
 from
 (select cm.* , row_number()
 OVER (PARTITION BY contract_ref_no order by event_seq_no desc) as ordctr
-from fcbov.Fxtb_contract_master@fcrptprd cm --where cm.contract_status='A'
+from FCUBS.Fxtb_contract_master@fcrptprd cm --where cm.contract_status='A'
 ) c
-, fcbov.STTMS_CUSTOMER_CUSTOM@fcrptprd cl,fcbov.STTMS_CUSTOMER@fcrptprd cli
---,fcbov.FXTM_PRODUCT_DEFINITION prod
+, FCUBS.STTMS_CUSTOMER_CUSTOM@fcrptprd cl,FCUBS.STTMS_CUSTOMER@fcrptprd cli
+--,FCUBS.FXTM_PRODUCT_DEFINITION prod
 
 ,(select r.contract_ref_no,r.bot_lcy_eqvlnt boteq,r.sold_lcy_eqvlnt soldeq
 ,r.event_seq_no,row_number()
 OVER (PARTITION BY r.contract_ref_no ORDER BY r.event_seq_no desc) AS ord
-from fcbov.fxtb_contract_revaluation@fcrptprd r --where contract_ref_no ='017FXFW180650001'
+from FCUBS.fxtb_contract_revaluation@fcrptprd r --where contract_ref_no ='017FXFW180650001'
 ) rev
-,fcbov.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
-,fcbov.sttm_cust_account@fcrptprd acc
+,FCUBS.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
+,FCUBS.sttm_cust_account@fcrptprd acc
 
 where 1=1
 
@@ -1408,7 +1408,7 @@ wLEI_number number;
 exceptie exception;
 begin
   /*begin
-  SELECT MAX(today) INTO wdata_bancara FROM fcbov.sttm_dates;
+  SELECT MAX(today) INTO wdata_bancara FROM FCUBS.sttm_dates;
   exception
   when no_data_found then
   wmesaj:='Banking date not found in sttm_dates!';
@@ -1420,7 +1420,7 @@ begin
 
 begin
   select field_num into wLEI_number
-  from fcbov.cstm_function_udf_fields_map
+  from FCUBS.cstm_function_udf_fields_map
   where function_id = 'STDCUSAC' and field_name = 'LEI_NUMBER';
  exception
  when no_data_found then
@@ -1870,13 +1870,13 @@ sysdate
 from
 (select cm.* , row_number()
 OVER (PARTITION BY contract_ref_no order by event_seq_no desc) as ordctr
-from fcbov.Fxtb_contract_master@fcrptprd cm where cm.contract_status='A'
+from FCUBS.Fxtb_contract_master@fcrptprd cm where cm.contract_status='A'
 ) c
-, fcbov.STTMS_CUSTOMER_CUSTOM@fcrptprd cl
+, FCUBS.STTMS_CUSTOMER_CUSTOM@fcrptprd cl
 
-,fcbov.FXTB_PAYMENT@fcrptprd p
-,fcbov.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
-,fcbov.sttm_cust_account@fcrptprd acc
+,FCUBS.FXTB_PAYMENT@fcrptprd p
+,FCUBS.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
+,FCUBS.sttm_cust_account@fcrptprd acc
 
 where 1=1
 and ordctr=1
@@ -1980,7 +1980,7 @@ wLEI_number number;
 exceptie exception;
 begin
   /*begin
-  SELECT MAX(today) INTO wdata_bancara FROM fcbov.sttm_dates;
+  SELECT MAX(today) INTO wdata_bancara FROM FCUBS.sttm_dates;
   exception
   when no_data_found then
   wmesaj:='Banking date not found in sttm_dates!';
@@ -1993,7 +1993,7 @@ begin
 
 begin
   select field_num into wLEI_number
-  from fcbov.cstm_function_udf_fields_map
+  from FCUBS.cstm_function_udf_fields_map
   where function_id = 'STDCUSAC' and field_name = 'LEI_NUMBER';
  exception
  when no_data_found then
@@ -2147,16 +2147,16 @@ sysdate
 from
 (select cm.* , row_number()
 OVER (PARTITION BY contract_ref_no order by event_seq_no desc) as ordctr
-from fcbov.Fxtb_contract_master@fcrptprd cm
+from FCUBS.Fxtb_contract_master@fcrptprd cm
 where substr(contract_ref_no,4,4) in  ('FXFW', 'FLFW', 'FXF2')
 --and cm.contract_status='A'
 ) c
-, fcbov.STTMS_CUSTOMER_CUSTOM@fcrptprd cl,fcbov.STTMS_CUSTOMER@fcrptprd cli
---,fcbov.FXTM_PRODUCT_DEFINITION prod
-,fcbov.CSTBS_MARGIN_DETAIL_EE_CU@fcrptprd m
-,fcbov.CYTMS_RATES@fcrptprd r
-,fcbov.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
-,fcbov.sttm_cust_account@fcrptprd acc
+, FCUBS.STTMS_CUSTOMER_CUSTOM@fcrptprd cl,FCUBS.STTMS_CUSTOMER@fcrptprd cli
+--,FCUBS.FXTM_PRODUCT_DEFINITION prod
+,FCUBS.CSTBS_MARGIN_DETAIL_EE_CU@fcrptprd m
+,FCUBS.CYTMS_RATES@fcrptprd r
+,FCUBS.CSTM_FUNCTION_USERDEF_FIELDS@fcrptprd f
+,FCUBS.sttm_cust_account@fcrptprd acc
 where 1=1
 and ordctr=1
 --=prod.product_code

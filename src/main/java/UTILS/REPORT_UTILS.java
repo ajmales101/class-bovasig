@@ -182,6 +182,9 @@ public class REPORT_UTILS {
         }
     }
 
+    private static volatile String configuredXmlSchemaName = null;
+    private static volatile String configuredXmlBovsecuritySchemaName = null;
+
     //todo citeste initaplicbovasig.xml
     public static Properties parseInitXml(String name) throws IOException, SAXException {
 
@@ -215,6 +218,24 @@ public class REPORT_UTILS {
         properties.put("database", database);
         properties.put("ip", uip);
         properties.put("port", uport);
+
+        String xmlSchema = getNodeValue("fcubs-schema", nodes);
+        if (xmlSchema == null || xmlSchema.trim().isEmpty()) {
+            xmlSchema = getNodeValue("fcubs-schema", connectionNode.getChildNodes());
+        }
+        if (xmlSchema != null && !xmlSchema.trim().isEmpty()) {
+            properties.put("fcubsSchema", xmlSchema.trim());
+            configuredXmlSchemaName = xmlSchema.trim();
+        }
+
+        String xmlBovsecuritySchema = getNodeValue("bovsecurity-schema", nodes);
+        if (xmlBovsecuritySchema == null || xmlBovsecuritySchema.trim().isEmpty()) {
+            xmlBovsecuritySchema = getNodeValue("bovsecurity-schema", connectionNode.getChildNodes());
+        }
+        if (xmlBovsecuritySchema != null && !xmlBovsecuritySchema.trim().isEmpty()) {
+            properties.put("bovsecuritySchema", xmlBovsecuritySchema.trim());
+            configuredXmlBovsecuritySchemaName = xmlBovsecuritySchema.trim();
+        }
 
         return properties;
     }
@@ -356,19 +377,117 @@ public class REPORT_UTILS {
         }
     }
 
-    public static String getSchemaName(Connection connection) throws Exception {
-        String sqlSCHEMA_NAME = "select schema_name from bovsecurity.bv_system_parameters where type='FCUBE'";
-        String schemaName = null;
-        try (Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery(sqlSCHEMA_NAME)) {
-            while (rs.next()) {
-                schemaName = rs.getString(1);
+    /**
+     * Resolves the BOVSECURITY schema name dynamically using the following priority:
+     *   1. JVM system property: -Dbovasig.bovsecurity.schema=...
+     *   2. Environment variable: BOVASIG_BOVSECURITY_SCHEMA
+     *   3. Optional &lt;bovsecurity-schema&gt; element in initaplicbovasig_*.xml
+     *   4. BV_PARAMETRII row (PR_NUME = 'BOVSECURITY_SCHEMA', PR_VALOARE1_EN)
+     *   5. Default fallback when not configured anywhere: "BOVASIG"
+     */
+    public static String getBovsecuritySchemaName(Connection connection) throws Exception {
+        String candidate = firstNonBlank(
+                System.getProperty("bovasig.bovsecurity.schema"),
+                System.getenv("BOVASIG_BOVSECURITY_SCHEMA"),
+                configuredXmlBovsecuritySchemaName
+        );
+        if (candidate != null) {
+            return validateSchemaIdentifier(candidate);
+        }
+
+        if (connection != null) {
+            try (Statement stmt = connection.createStatement();
+                 ResultSet rs = stmt.executeQuery(
+                         "select pr_valoare1_en from bv_parametrii where pr_nume='BOVSECURITY_SCHEMA'")) {
+                if (rs.next()) {
+                    candidate = firstNonBlank(rs.getString(1));
+                }
+            } catch (SQLException ignored) {
+                // Fall through to safe default when BV_PARAMETRII does not have the entry
+            }
+            if (candidate != null) {
+                return validateSchemaIdentifier(candidate);
             }
         }
-        if (schemaName == null) {
-            throw new Exception("Schema name is null!");
+
+        return "BOVASIG";
+    }
+
+    private static String resolveBovsecuritySchemaOrDefault(Connection connection) {
+        try {
+            return getBovsecuritySchemaName(connection);
+        } catch (Exception ignored) {
+            return "BOVASIG";
         }
-        return schemaName;
+    }
+
+    /**
+     * Resolves the Core Banking (FCUBS) schema name dynamically using the following priority:
+     *   1. JVM system property: -Dbovasig.fcubs.schema=...
+     *   2. Environment variable: BOVASIG_FCUBS_SCHEMA
+     *   3. Optional &lt;fcubs-schema&gt; element in initaplicbovasig_*.xml
+     *   4. BV_PARAMETRII row (PR_NUME = 'FCUBS_SCHEMA', PR_VALOARE1_EN)
+     *   5. Legacy &lt;bovsecuritySchema&gt;.bv_system_parameters (TYPE = 'FCUBE')
+     *   6. Default fallback when not configured anywhere: "FCUBS"
+     */
+    public static String getSchemaName(Connection connection) throws Exception {
+        String candidate = firstNonBlank(
+                System.getProperty("bovasig.fcubs.schema"),
+                System.getenv("BOVASIG_FCUBS_SCHEMA"),
+                configuredXmlSchemaName
+        );
+        if (candidate != null) {
+            return validateSchemaIdentifier(candidate);
+        }
+
+        if (connection != null) {
+            // 4. Check BV_PARAMETRII (manageable via BOVASIG UI Parameters screen)
+            try (Statement stmt = connection.createStatement();
+                 ResultSet rs = stmt.executeQuery(
+                         "select pr_valoare1_en from bv_parametrii where pr_nume='FCUBS_SCHEMA'")) {
+                if (rs.next()) {
+                    candidate = firstNonBlank(rs.getString(1));
+                }
+            } catch (SQLException ignored) {
+                // Fall through to legacy table
+            }
+            if (candidate != null) {
+                return validateSchemaIdentifier(candidate);
+            }
+
+            // 5. Legacy <bovsecuritySchema>.bv_system_parameters (existing PROD/GSIT setups)
+            String bovsecuritySchema = resolveBovsecuritySchemaOrDefault(connection);
+            try (Statement stmt = connection.createStatement();
+                 ResultSet rs = stmt.executeQuery(
+                         "select schema_name from " + bovsecuritySchema + ".bv_system_parameters where type='FCUBE'")) {
+                while (rs.next()) {
+                    candidate = firstNonBlank(rs.getString(1));
+                }
+            } catch (SQLException ignored) {
+                // Fall through to safe default when bv_system_parameters is not present (e.g., local DB)
+            }
+            if (candidate != null) {
+                return validateSchemaIdentifier(candidate);
+            }
+        }
+
+        return "FCUBS";
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String v : values) {
+            if (v != null && !v.trim().isEmpty()) {
+                return v.trim();
+            }
+        }
+        return null;
+    }
+
+    private static String validateSchemaIdentifier(String schema) throws Exception {
+        if (!schema.matches("^[A-Za-z][A-Za-z0-9_$#]{0,127}$")) {
+            throw new Exception("Invalid Oracle schema identifier configured: " + schema);
+        }
+        return schema;
     }
 
     //todo preia adresa unei banci
@@ -414,7 +533,9 @@ public class REPORT_UTILS {
 
     public static String getPrevBankDate(Connection conn, String schema_name) throws SQLException {
         String bank_date = "";
-        String sqlBankDate = "select to_char(d.prev_working_day,'yyyymmdd') as bank_date from " + schema_name + ".sttm_dates d inner join bovsecurity.bv_system_parameters s on d.branch_code=s.ho_branch_code ";
+        String effectiveFcubs = (schema_name != null && !schema_name.trim().isEmpty()) ? schema_name.trim() : "FCUBS";
+        String bovsecuritySchema = resolveBovsecuritySchemaOrDefault(conn);
+        String sqlBankDate = "select to_char(d.prev_working_day,'yyyymmdd') as bank_date from " + effectiveFcubs + ".sttm_dates d inner join " + bovsecuritySchema + ".bv_system_parameters s on d.branch_code=s.ho_branch_code ";
 
         try (Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sqlBankDate)) {

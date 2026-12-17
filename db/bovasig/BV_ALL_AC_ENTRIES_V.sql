@@ -72,7 +72,7 @@
    ,related_ac_entry_sr_no --9NT1606_12_4_TrnCodeChanges start
    ,dont_showin_stmt_fee--28088261_FCUBS14.1_TO_12.3_PAD_Changes ADDED
    ,product --product_code
- FROM FCBOV.ACTBS_DAILY_LOG@FCRPTPRD
+ FROM FCUBS.ACTBS_DAILY_LOG@FCRPTPRD
             WHERE DELETE_STAT <> 'D'
                        UNION ALL
        SELECT TRN_REF_NO, AC_ENTRY_SR_NO,EVENT_SR_NO,EVENT, AC_BRANCH, AC_NO, AC_CCY,
@@ -107,5 +107,5 @@ TXN_INIT_DATE,amount_tag,related_account,related_customer, related_reference
    ,dont_showin_stmt_fee--28088261_FCUBS14.1_TO_12.3_PAD_Changes ADDED
    ,product --product_code
  FROM
- FCBOV.ACTBS_HISTORY@FCRPTPRD
+ FCUBS.ACTBS_HISTORY@FCRPTPRD
 ;

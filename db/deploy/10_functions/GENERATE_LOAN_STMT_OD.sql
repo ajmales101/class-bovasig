@@ -30,7 +30,7 @@ message_log
 ,'');
 
 update LOAN_ACC_STMT_OD a
-set a.date_from = nvl((select case when a.date_from < nvl(b.original_st_date, b.value_date) then nvl(b.original_st_date, b.value_date) else a.date_from end from fcbov.CLTB_ACCOUNT_APPS_MASTER@fcrptprd b where b.account_number=a.ac_no),a.date_from)
+set a.date_from = nvl((select case when a.date_from < nvl(b.original_st_date, b.value_date) then nvl(b.original_st_date, b.value_date) else a.date_from end from FCUBS.CLTB_ACCOUNT_APPS_MASTER@fcrptprd b where b.account_number=a.ac_no),a.date_from)
 where status=1;
 commit;
 
@@ -138,7 +138,7 @@ laod.date_to, --date_to
 from
 bv_loan_account_set b
 inner join LOAN_ACC_STMT_OD laod on ( b.account_number = laod.ac_no and laod.status=1)
-inner join fcbov.sttm_customer@fcrptprd cust on (b.customer_id=cust.customer_no);
+inner join FCUBS.sttm_customer@fcrptprd cust on (b.customer_id=cust.customer_no);
 commit;
 
 
@@ -150,7 +150,7 @@ using(
         ,sum(case when component_name='COVID_19' then  nvl(amount_due,0)-nvl(amount_settled,0)
                  else nvl(accrued_amount,0)-nvl(amount_settled,0)
             end ) as dobanda
-  from fcbov.cltb_account_schedules@fcrptprd a--TODO: #### AICI NU SUNTEM SIGURI DACA SA FILTRAM SI DUPA O DATA #######################################################################################################################
+  from FCUBS.cltb_account_schedules@fcrptprd a--TODO: #### AICI NU SUNTEM SIGURI DACA SA FILTRAM SI DUPA O DATA #######################################################################################################################
   where (1=1)
   and component_name in ('MAIN_INT','PEN_PRIN','COVID_19')
   group by  account_number
@@ -171,7 +171,7 @@ using (
     select account_number,ude_id,branch_code,effective_date,resolved_value from
     (select c.account_number,c.ude_id,c.branch_code,c.effective_date,c.resolved_value,
     row_number() over( partition by c.account_number,c.branch_code,c.ude_id order by c.effective_date desc) rn
-    from fcbov.cltb_account_ude_values@fcrptprd c
+    from FCUBS.cltb_account_ude_values@fcrptprd c
     inner join loan_acc_stmt_od l on (c.account_number=l.ac_no and l.status='1')
     where c.effective_date<=l.date_to --pdate
     and c.ude_id in ('INTEREST_RATE')--,'ODPR_PNL_RATE','ODIN_PNL_RATE')
@@ -186,7 +186,7 @@ using (
     select account_number,ude_id,branch_code,effective_date,resolved_value from
     (select c.account_number,c.ude_id,c.branch_code,c.effective_date,c.resolved_value,
     row_number() over( partition by c.account_number,c.branch_code,c.ude_id order by c.effective_date desc) rn
-    from fcbov.cltb_account_ude_values@fcrptprd c
+    from FCUBS.cltb_account_ude_values@fcrptprd c
     inner join loan_acc_stmt_od l on (c.account_number=l.ac_no and l.status='1')
     where c.effective_date<=l.date_to --pdate
     and c.ude_id in (/*'INTEREST_RATE',*/'ODPR_PNL_RATE'/*,'ODIN_PNL_RATE'*/)
@@ -201,7 +201,7 @@ using (
     select account_number,ude_id,branch_code,effective_date,resolved_value from
     (select c.account_number,c.ude_id,c.branch_code,c.effective_date,c.resolved_value,
     row_number() over( partition by c.account_number,c.branch_code,c.ude_id order by c.effective_date desc) rn
-    from fcbov.cltb_account_ude_values@fcrptprd c
+    from FCUBS.cltb_account_ude_values@fcrptprd c
     inner join loan_acc_stmt_od l on (c.account_number=l.ac_no and l.status='1')
     where c.effective_date<=l.date_to --pdate
     and c.ude_id in ('ODIN_PNL_RATE')--,'ODPR_PNL_RATE','ODIN_PNL_RATE')
@@ -421,7 +421,7 @@ EV.BRANCH_CODE
       when ev.amount_tag like '%_LIQD' then 'LIQD'
       else 'N' end
 
-FROM fcbov.CLTB_EVENT_ENTRIES@fcrptprd EV
+FROM FCUBS.CLTB_EVENT_ENTRIES@fcrptprd EV
 inner join BV_LOAN_STMT_OD ACC ON (EV.ACCOUNT_NUMBER=ACC.ACCOUNT_NUMBER)
 inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
 inner join (select * from  BV_LOAN_COMPONENTS comp where
@@ -431,13 +431,13 @@ inner join (select * from  BV_LOAN_COMPONENTS comp where
                    else 0
             end) comp on (ev.component_name=comp.component_name)
 inner join (select event_code, max(event_descr) as event_descr
-    from fcbov.Cstb_event@fcrptprd
+    from FCUBS.Cstb_event@fcrptprd
     where (1=1) and module='CL'
     group by event_code) evdesc on (ev.event_code=evdesc.event_code)
 left join (select * from
     (select row_number() over (partition by  ACCOUNT_NUMBER, COMPONENT_NAME, EVENT_CODE, EVENT_SEQ_NO
                                          order by EXECUTION_DATE) as rn , t.*
-        from FCBOV.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd t
+        from FCUBS.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd t
     )where rn=1
   ) c
      on (ev.account_number=c.account_number
@@ -445,7 +445,7 @@ left join (select * from
           and ev.event_seq_no=c.event_seq_no
           and ev.component_name = case when c.component_name='ALL' then ev.component_name else c.component_name end
           )
-left join fcbov.cltbs_liq@fcrptprd liq on (liq.account_number=ev.account_number
+left join FCUBS.cltbs_liq@fcrptprd liq on (liq.account_number=ev.account_number
                                   and liq.event_seq_no=ev.event_seq_no
                                   and liq.branch_code=ev.branch_code)
 WHERE  (1=1)
@@ -475,7 +475,7 @@ commit;
 merge into stg_cltb_trn_od c
 using (
   with bb as (select  ev.*
-  from fcbov.cltb_event_entries@fcrptprd ev
+  from FCUBS.cltb_event_entries@fcrptprd ev
   inner join BV_LOAN_STMT_OD ACC ON (EV.ACCOUNT_NUMBER=ACC.ACCOUNT_NUMBER and acc.lnst_status=1)
   inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
   where  0= case when ev.event_code='MLIQ' and ev.DR_ACC='44.03.930' then 0

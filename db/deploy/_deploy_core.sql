@@ -63,7 +63,10 @@ SET DEFINE OFF
 -- Step 12: Package Bodies (22)
 @@12_package_bodies/_run_package_bodies.sql
 
--- Step 13: Recompile schema & print verification report
+-- Step 13: Seed Parameters (BV_PARAMETRII: FCUBS_SCHEMA='FCUBS', BOVSECURITY_SCHEMA='BOVASIG')
+@@13_seed_data/seed_bv_parametrii.sql
+
+-- Step 14: Recompile schema & print verification report
 @@99_post_deploy/compile_and_verify.sql
 
 SET TIMING OFF

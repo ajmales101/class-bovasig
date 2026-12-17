@@ -262,7 +262,7 @@ EV.BRANCH_CODE
       when ev.amount_tag like '%_WAVD' then 'WAVD'
       when ev.amount_tag like '%_LIQD' then 'LIQD'
       else 'N' end
-FROM fcbov.CLTB_EVENT_ENTRIES@fcrptprd EV
+FROM FCUBS.CLTB_EVENT_ENTRIES@fcrptprd EV
 inner join bv_loan_statements ACC ON ( EV.ACCOUNT_NUMBER=ACC.ACCOUNT_NUMBER)
 inner join bovasig.stg_reissue_loan_stmt rs ON ( ACC.LNST_ID=rs.id_stmt and status='1')
 inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
@@ -273,7 +273,7 @@ inner join (select * from  BV_LOAN_COMPONENTS comp where
                    else 0
             end) comp on (ev.component_name=comp.component_name)
 inner join (select event_code, max(event_descr) as event_descr
-    from fcbov.Cstb_event@fcrptprd
+    from FCUBS.Cstb_event@fcrptprd
     where (1=1)
     and module='CL'--event_code='ACCR'
     group by event_code) evdesc on (ev.event_code=evdesc.event_code)
@@ -282,7 +282,7 @@ left join
     (select row_number() over (partition by  ACCOUNT_NUMBER/*, BRANCH_CODE*/, COMPONENT_NAME, EVENT_CODE, EVENT_SEQ_NO
                                          order by EXECUTION_DATE) as rn --desc modificat 03.12.2019 -- cuat-2616
         , t.*
-        from FCBOV.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd t
+        from FCUBS.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd t
         where t.account_number in (select account_number from bovasig.stg_reissue_loan_stmt where status='1')
     )where rn=1
   ) c
@@ -293,9 +293,9 @@ left join
           --and ev.component_name=c.component_name --modificat mai jos
           and ev.component_name = case when c.component_name='ALL' then ev.component_name else c.component_name end --modificat 08.04.2020 pentru CPRD-1314 --la REVV avem doar ALL pe col asta
           )
---left join fcbov.cltm_product_components@fcrptprd comp on (ev.product_code=comp.product_code
+--left join FCUBS.cltm_product_components@fcrptprd comp on (ev.product_code=comp.product_code
           --and ev.component_name=comp.component_name)--pentru component_desc
-left join fcbov.cltbs_liq@fcrptprd liq on (liq.account_number=ev.account_number --adaugat 04.12.2019 --CUAT-2740
+left join FCUBS.cltbs_liq@fcrptprd liq on (liq.account_number=ev.account_number --adaugat 04.12.2019 --CUAT-2740
                                   and liq.event_seq_no=ev.event_seq_no
                                   and liq.branch_code=ev.branch_code)
 WHERE  (1=1)
@@ -329,7 +329,7 @@ commit;
 merge into stg_cltb_event_entries c
 using (
   with bb as (select  ev.*
-  from fcbov.cltb_event_entries@fcrptprd ev
+  from FCUBS.cltb_event_entries@fcrptprd ev
   inner join bovasig.stg_reissue_loan_stmt ACC ON (EV.ACCOUNT_NUMBER=ACC.account_number and status='1')
   inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
   where  0= case when ev.event_code='MLIQ' and ev.DR_ACC='44.03.930' then 0

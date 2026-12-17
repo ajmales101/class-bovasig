@@ -16,7 +16,7 @@
   wyear                  number;
   counter                NUMBER := 0;
   zileLucratoareAdaugate NUMBER := 0;
-  holidayList            fcbov.STTM_LCL_HOLIDAY.holiday_list%TYPE; --### Sarbatorile dintr-o luna
+  holidayList            FCUBS.STTM_LCL_HOLIDAY.holiday_list%TYPE; --### Sarbatorile dintr-o luna
 
 begin
 
@@ -55,7 +55,7 @@ begin
       begin
         SELECT HOLIDAY_LIST
           into holidayList
-          FROM fcbov.STTM_LCL_HOLIDAY t
+          FROM FCUBS.STTM_LCL_HOLIDAY t
          WHERE t.month = wmonth
            AND t.year = wyear
            AND t.branch_code = pbranch; --### Update holiday list cand luna noua

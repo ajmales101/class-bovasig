@@ -28,8 +28,8 @@ wdeftrnno number;
 p_stmt_large_no_trn number;
 
 wproces bv_processes%rowtype;
-wsttmdate bv_sttm_dates%rowtype; --fcbov.sttm_dates%rowtype;
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
+wsttmdate bv_sttm_dates%rowtype; --FCUBS.sttm_dates%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
 
 wcnt number;
 
@@ -55,7 +55,7 @@ modificat 05.08.2019
 am inlocuit 31 MAR AND 30 SEPT cu 30 JUNE AND 31 DEC pentru statement_frequency
 
 modificat 10.10.2019
-am modificat joinul pe tabelul FCBOV.CLTB_ACCOUNT_EVENTS_DIARY pentru ca multiplica tranzactii pe stg_cltb_event_entries
+am modificat joinul pe tabelul FCUBS.CLTB_ACCOUNT_EVENTS_DIARY pentru ca multiplica tranzactii pe stg_cltb_event_entries
 
 modificat 11.10.2019
 -am gasit cateva greseli, pentru adhoc mai mult.
@@ -64,7 +64,7 @@ modificat 15.10.2019
 when lnst_stmt_reason='Account Closed' then 'N' --era gresit Closed Account
 
 modificat 11.11.2019
-pentru CUAT-2479 -> daca postcode nu se gaseste in fcbov.CLTB_ACCOUNT_ADDR_CUSTOM atunci lasam null in extras.
+pentru CUAT-2479 -> daca postcode nu se gaseste in FCUBS.CLTB_ACCOUNT_ADDR_CUSTOM atunci lasam null in extras.
 
 modificat 13.11.2019
 pentru CUAT-2477 -> am comentat and sttl_acc is not null din popularea tabelei bv_cltb_event_entries
@@ -87,7 +87,7 @@ mdificat 20.11.2019
 pentru CUAT-1822 -> numele xml-urilor
 
 modificat 21.11.2019
-pentru CUAT-2606 -> join-ul cu tabela fcbov.sttm_country
+pentru CUAT-2606 -> join-ul cu tabela FCUBS.sttm_country
 pentru CUAT-2602 -> am modificat coloana PRODUCT_CATEGORY -> am scos '_' si am inlocuit cu ' '
 am scos merge-ul initial din bv_loan_account_set pentru adhoc, este facut de la ultimul eod
 am modificat update-ul pe current_status_flag in merge
@@ -157,7 +157,7 @@ pentru CPRD-1314 -> am adaugat event-ul REVV (reversal pt RNOG/REOP) (unele amou
                  -> trn_desc pentru REVV
                  -> am modificat conditiile la popularea tabelului stg_cltb_event_entries
                  -> am adaugat o coloana noua pe ambele tabele de tranzactii si am populat-o
-                 -> am modificat conditia pe component_name de la tabelul FCBOV.CLTB_ACCOUNT_EVENTS_DIARY (pentru REVV avem ALL)
+                 -> am modificat conditia pe component_name de la tabelul FCUBS.CLTB_ACCOUNT_EVENTS_DIARY (pentru REVV avem ALL)
 
 modificat 10.04.2020 (pe test)
 pentru CPRD-1439 -> am adaugat nvl-ul la popularea interest_rate: nvl(a.field_number_2, t1.resolved_value) as INTEREST_RATE
@@ -213,7 +213,7 @@ end if;
 
 
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -256,7 +256,7 @@ end if;
 
 /*
 begin
-  select Max(today) into pdate from fcbov.sttm_dates where branch_code=pbranch;
+  select Max(today) into pdate from FCUBS.sttm_dates where branch_code=pbranch;
   if pdate <= wdataprec then
     wmesaj:='Statement process already runned for '||to_char(pdate,'dd/mm/yyyy');
     raise exceptie;
@@ -264,13 +264,13 @@ begin
 exception
   when no_data_found then
     if pdate is null then pdate:=to_date('01/01/2000','dd/mm/yyyy'); end if;
-    wmesaj:='Banking date not found in fcbov.sttm_dates!';
+    wmesaj:='Banking date not found in FCUBS.sttm_dates!';
     raise exceptie;
 end;
 */
 
 begin
-  select * into wsttmdate from bv_sttm_dates --fcbov.sttm_dates--@fcrptprd
+  select * into wsttmdate from bv_sttm_dates --FCUBS.sttm_dates--@fcrptprd
   where (1= case when wsystemparams.system_type<>'TEST' and branch_code='301' then 1
             when wsystemparams.system_type='TEST' and branch_code=pbranch then 1
             else 0
@@ -279,7 +279,7 @@ begin
   wprev_working_day:=wsttmdate.prev_working_day;
 exception
   when no_data_found then
-    wmesaj:='Banking date not found in fcbov.sttm_dates!';
+    wmesaj:='Banking date not found in FCUBS.sttm_dates!';
     raise exceptie;
 end;
 
@@ -442,11 +442,11 @@ insert into stg_loan_account_set select * from BV_LOAN_ACCOUNT_SET;
 commit;
 */
 
-if prun_type='batch' then --pe batch pun current_status_flag=N la conturile care nu sunt in fcbov/ au statusul <> Activ(nu afecteaza)
+if prun_type='batch' then --pe batch pun current_status_flag=N la conturile care nu sunt in FCUBS/ au statusul <> Activ(nu afecteaza)
   /*update BV_LOAN_ACCOUNT_SET bv
   set
   bv.current_status_flag='N'
-  where bv.account_number not in (select ca.account_number from fcbov.CLTB_ACCOUNT_MASTER@fcrptprd ca
+  where bv.account_number not in (select ca.account_number from FCUBS.CLTB_ACCOUNT_MASTER@fcrptprd ca
                                   where (1=1)
                                   and ca.branch_code=bv.branch_code
                                   and ca.account_status='A'
@@ -461,7 +461,7 @@ if prun_type='batch' then --pe batch pun current_status_flag=N la conturile care
     select account_number /*,branch_code*/ from BV_LOAN_ACCOUNT_SET
     where current_status_flag='Y' --le iau doar pe cele cu Y, sa nu fac update la fiecare rulare
     minus
-    select account_number /*, branch_code*/ from fcbov.CLTB_ACCOUNT_MASTER@fcrptprd
+    select account_number /*, branch_code*/ from FCUBS.CLTB_ACCOUNT_MASTER@fcrptprd
     where account_status='A' --cred ca nu trebuie conditia asta, dar nu strica
   )baza
   on (bv.account_number=baza.account_number /*and bv.branch_code=baza.branch_code*/)
@@ -495,7 +495,7 @@ if prun_type='batch' then
        , puser
        , sysdate
        , pidproces
-       from fcbov.cltb_event_entries@fcrptprd
+       from FCUBS.cltb_event_entries@fcrptprd
        where (1=1)
        and component_name in ('PRINCIPAL')
        and (1=case when pbranch is null then 1
@@ -584,7 +584,7 @@ if prun_type='batch' then --se face doar pe batch, la adhoc este facut de la ult
   ,a.cr_prod_ac
   ,a.dr_prod_ac
   --,acc.settle_acc --charge_account (Settlement Account Number)
-  ,--case when acc.settle_acc in (select cust_ac_no from fcbov.sttm_cust_account where a.customer_id = cust_no) then acc.settle_acc
+  ,--case when acc.settle_acc in (select cust_ac_no from FCUBS.sttm_cust_account where a.customer_id = cust_no) then acc.settle_acc
       --  else t5.cust_ac_no end  as settle_acc--charge_account
   --comp.dr_prod_ac as settle_acc--charge_account --comentat 16.04.2019
   nvl(stt.cust_Ac_no,a.dr_prod_ac) as settle_acc--charge_account  --iau contul curent care =comp.dr_prod_ac sau null, daca comp.dr_prod_ac nu este cont curent
@@ -603,59 +603,59 @@ if prun_type='batch' then --se face doar pe batch, la adhoc este facut de la ult
   ,cc.description --country desc
   ,br.branch_name
   ,delmet.del_method_update_value
-  from fcbov.CLTB_ACCOUNT_APPS_MASTER@fcrptprd a
-  left join fcbov.cltm_product@fcrptprd prod on a.product_code=prod.product_code
-  left join fcbov.CLTM_PRODUCT_UDF@fcrptprd j on (a.product_code=j.product_code and j.field_name='STATEMENT_FREQUENCY')
-  left join fcbov.CLTM_PRODUCT_UDF@fcrptprd stdel on (a.product_code=stdel.product_code and stdel.field_name='STATEMENT_DELIVERY_METHOD')
+  from FCUBS.CLTB_ACCOUNT_APPS_MASTER@fcrptprd a
+  left join FCUBS.cltm_product@fcrptprd prod on a.product_code=prod.product_code
+  left join FCUBS.CLTM_PRODUCT_UDF@fcrptprd j on (a.product_code=j.product_code and j.field_name='STATEMENT_FREQUENCY')
+  left join FCUBS.CLTM_PRODUCT_UDF@fcrptprd stdel on (a.product_code=stdel.product_code and stdel.field_name='STATEMENT_DELIVERY_METHOD')
   --left join stg_loan_ftr_date ftr on (a.account_number=ftr.account_number and a.branch_code=ftr.branch_code) --modificat 05.02.2020 --am comentat pt ca nu mai folosesc
   left join (select account_number,ude_id,branch_code,effective_date,resolved_value from
     (select account_number,ude_id,branch_code,effective_date,resolved_value,
     row_number() over( partition by account_number,branch_code order by effective_date desc) rn
-    from fcbov.cltb_account_ude_values@fcrptprd
+    from FCUBS.cltb_account_ude_values@fcrptprd
     where effective_date<=pdate and ude_id='INTEREST_RATE' ) where rn=1) t1
     on( a.account_number=t1.account_number  and a.branch_code=t1.branch_code)
   left join (select account_number,ude_id,branch_code,effective_date,resolved_value from
     (select account_number,ude_id,branch_code,effective_date,resolved_value,
     row_number() over( partition by account_number,branch_code order by effective_date desc) rn
-    from fcbov.cltb_account_ude_values@fcrptprd
+    from FCUBS.cltb_account_ude_values@fcrptprd
     where effective_date<=pdate and ude_id='ODPR_PNL_RATE') where rn=1) t2
     on( a.account_number=t2.account_number  and a.branch_code=t2.branch_code)
   left join (select account_number,ude_id,branch_code,effective_date,resolved_value from
     (select account_number,ude_id,branch_code,effective_date,resolved_value,
     row_number() over( partition by account_number,branch_code order by effective_date desc) rn
-    from fcbov.cltb_account_ude_values@fcrptprd
+    from FCUBS.cltb_account_ude_values@fcrptprd
     where effective_date<=pdate and ude_id='ODIN_PNL_RATE') where rn=1) t3
     on( a.account_number=t3.account_number  and a.branch_code=t3.branch_code)
-  --left join fcbov.CLTB_ACCOUNT_DSBR_DETAIL acc on (a.account_number=acc.account_number and a.branch_code=acc.branch_code)
+  --left join FCUBS.CLTB_ACCOUNT_DSBR_DETAIL acc on (a.account_number=acc.account_number and a.branch_code=acc.branch_code)
   /*left join (select settle_acc, account_number, branch_code
     from ( select settle_acc,account_number,branch_code, row_number() over(partition by account_number,branch_code order by settle_acc ) rn
-    from fcbov.CLTB_ACCOUNT_DSBR_DETAIL)
+    from FCUBS.CLTB_ACCOUNT_DSBR_DETAIL)
     where rn=1 )acc
     on ( a.account_number=acc.account_number  and a.branch_code=acc.branch_code)
   left join (select cust_ac_no,cust_no, ccy from
-    (select cust_ac_no,cust_no, ccy,row_number() over(partition by cust_no, ccy order by cust_ac_no ) rn from fcbov.sttm_cust_account b
-    where b.cust_ac_no not in (select  acc from fcbov.ICTMS_ACC t where maturity_date is not null and t.acc= b.cust_ac_no )
+    (select cust_ac_no,cust_no, ccy,row_number() over(partition by cust_no, ccy order by cust_ac_no ) rn from FCUBS.sttm_cust_account b
+    where b.cust_ac_no not in (select  acc from FCUBS.ICTMS_ACC t where maturity_date is not null and t.acc= b.cust_ac_no )
     ) where rn=1)t5
     on (a.customer_id = t5.cust_no and a.currency=t5.ccy)*/
-  left join fcbov.CLTBS_ACC_DEQ_EE_CU@fcrptprd acc_des on (a.account_number=acc_des.account_number and a.branch_code=acc_des.branch_code )
-  left join fcbov.STVW_CUSTOMER_QUERY@fcrptprd cust on cust.customer_no=a.customer_id
-  /*left join fcbov.sttm_cust_account stt on (stt.cust_ac_no=settle_acc and stt.branch_code=a.BRANCH_CODE)
-  left join fcbov.sttm_country cc on cc.country_code=stt.country_code
-  left join fcbov.CLTB_ACCOUNT_ADDR_CUSTOM cltb on cltb.cust_ac_no=settle_acc and cltb.branch_code=a.BRANCH_CODE*/
-  left join fcbov.STTM_BRANCH@fcrptprd br on br.branch_code=a.branch_code
+  left join FCUBS.CLTBS_ACC_DEQ_EE_CU@fcrptprd acc_des on (a.account_number=acc_des.account_number and a.branch_code=acc_des.branch_code )
+  left join FCUBS.STVW_CUSTOMER_QUERY@fcrptprd cust on cust.customer_no=a.customer_id
+  /*left join FCUBS.sttm_cust_account stt on (stt.cust_ac_no=settle_acc and stt.branch_code=a.BRANCH_CODE)
+  left join FCUBS.sttm_country cc on cc.country_code=stt.country_code
+  left join FCUBS.CLTB_ACCOUNT_ADDR_CUSTOM cltb on cltb.cust_ac_no=settle_acc and cltb.branch_code=a.BRANCH_CODE*/
+  left join FCUBS.STTM_BRANCH@fcrptprd br on br.branch_code=a.branch_code
 
   --comentat 16.04.2019 (nu se leaga bine pe cheia primara, tabelul sttm_cust_account
-  /*left join fcbov.sttm_cust_account stt on (stt.cust_no=a.customer_id)*/
-  left join fcbov.CLTBS_ACCOUNT_COMPONENTS@fcrptprd comp
+  /*left join FCUBS.sttm_cust_account stt on (stt.cust_no=a.customer_id)*/
+  left join FCUBS.CLTBS_ACCOUNT_COMPONENTS@fcrptprd comp
        on (comp.component_name='MAIN_INT'
        --and comp.dr_prod_ac=stt.cust_ac_no --comentat 16.04.2019
        and comp.branch_code=a.branch_code --stt.branch_code
        and comp.account_number=a.account_number)
-  left join fcbov.sttm_cust_account@fcrptprd stt on (--stt.cust_no=a.customer_id and
+  left join FCUBS.sttm_cust_account@fcrptprd stt on (--stt.cust_no=a.customer_id and
     stt.cust_Ac_no=comp.dr_prod_ac --iau conturile curente
     /*and stt.branch_code=comp.branch_code*/) --comentat 04.03.2020
-  left join fcbov.CLTB_ACCOUNT_ADDR_CUSTOM@fcrptprd cltb on (cltb.cust_ac_no=a.account_number /*and cltb.branch_code=a.BRANCH_CODE*/) --comentat 04.03.2020
-  left join fcbov.sttm_country@fcrptprd cc on cc.country_code=nvl(cltb.country_code,stt.country_code) --modificat 21.11.2019 pentru CUAT-2606
+  left join FCUBS.CLTB_ACCOUNT_ADDR_CUSTOM@fcrptprd cltb on (cltb.cust_ac_no=a.account_number /*and cltb.branch_code=a.BRANCH_CODE*/) --comentat 04.03.2020
+  left join FCUBS.sttm_country@fcrptprd cc on cc.country_code=nvl(cltb.country_code,stt.country_code) --modificat 21.11.2019 pentru CUAT-2606
   left join (select * from stg_loan_del_method delmet where delmet.status='A') delmet on (a.account_number=delmet.account_number) --adaugat 01.11.2022 pentru CPRD-6456 Data Amendment to mark stmt_del_method from N to P for liquidated loan
   where (1=1)
   and (1=case when pbranch is null then 1
@@ -1036,7 +1036,7 @@ if prun_type='batch' then --pe adhoc nu trebuiesc facute urm merge-uri
                            else 0
                     end)
   , evdesc as (select event_code, max(event_descr) as event_descr
-            from fcbov.Cstb_event@fcrptprd
+            from FCUBS.Cstb_event@fcrptprd
             where (1=1)
             and module='CL'--event_code='ACCR'
             group by event_code)
@@ -1048,7 +1048,7 @@ if prun_type='batch' then --pe adhoc nu trebuiesc facute urm merge-uri
           from BV_LOAN_ACCOUNT_SET
         ) acc,
         (select a.account_number/*, branch_code* /, a.value_date, a.component_name, a.sttl_acc,a.event_code,a.amount_tag ,a.amount_settled
-          from fcbov.cltb_event_entries@fcrptprd a
+          from FCUBS.cltb_event_entries@fcrptprd a
           where 1= case when a.value_date=wsystemparams.fcc_start_date and a.event_code in ('MLIQ','DSBR') then 0 --sunt tranzactii de migrare --adaugat 05.02.2020
                    else 1 end
         ) stm
@@ -1113,7 +1113,7 @@ if prun_type='batch' then --pe adhoc nu trebuiesc facute urm merge-uri
   EVENT_SEQ_NO
   )
   select /*+ parallel(8) */ max(stm.EXECUTION_DATE) exec_date, stm.ACCOUNT_NUMBER, stm.COMPONENT_NAME, stm.EVENT_CODE, stm.EVENT_SEQ_NO
-  from FCBOV.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd stm
+  from FCUBS.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd stm
   where exists (select 1 from bv_loan_events_mapping m where stm.event_code=m.event_code)
   group by stm.ACCOUNT_NUMBER, stm.COMPONENT_NAME, stm.EVENT_CODE, stm.EVENT_SEQ_NO; 
   
@@ -1214,8 +1214,8 @@ if prun_type='batch' then --pe adhoc nu trebuiesc facute urm merge-uri
                     nvl(b.CRTRNREFNO,'null') as CRTRNREFNO_b,
                     nvl(b.DRTRNREFNO,'null') as DRTRNREFNO_b,
                     nvl(b.AMOUNT_TAG,'null') as AMOUNT_TAG_b
-            from fcbov.cltb_event_entries@fcrptprd a --stm a
-            inner join fcbov.cltb_event_entries@fcrptprd b --stm b
+            from FCUBS.cltb_event_entries@fcrptprd a --stm a
+            inner join FCUBS.cltb_event_entries@fcrptprd b --stm b
             on (a.account_number=b.account_number
                 and a.branch_code=b.branch_code
                 and a.value_date=b.value_date --a.execution_date=b.execution_date
@@ -1293,7 +1293,7 @@ if prun_type='batch' then --pe adhoc nu trebuiesc facute urm merge-uri
                              else 0
                       end)
     , evdesc as (select event_code, max(event_descr) as event_descr
-              from fcbov.Cstb_event@fcrptprd
+              from FCUBS.Cstb_event@fcrptprd
               where (1=1)
               and module='CL'--event_code='ACCR'
               group by event_code)
@@ -1302,7 +1302,7 @@ if prun_type='batch' then --pe adhoc nu trebuiesc facute urm merge-uri
         , a.component_name, a.sttl_acc,a.event_code,a.amount_tag ,a.amount_settled
               , a.crtrnrefno, a.drtrnrefno, a.DR_ACC, a.EVENT_SEQ_NO, a.BRANCH_CODE
               ,a.reversed_entry_no,a.amount, a.dr_acc_role
-        from fcbov.cltb_event_entries@fcrptprd a
+        from FCUBS.cltb_event_entries@fcrptprd a
         inner join  comp on (a.component_name=comp.component_name)
         inner join evdesc on (a.event_code=evdesc.event_code)
         inner join bv_loan_events_mapping m on (a.event_code=m.event_code and a.amount_tag = m.amount_tag)
@@ -1311,7 +1311,7 @@ if prun_type='batch' then --pe adhoc nu trebuiesc facute urm merge-uri
                   and a.event_seq_no=c.event_seq_no
                   and a.component_name = case when c.component_name='ALL' then a.component_name else c.component_name end
                   )
-        left join fcbov.cltbs_liq@fcrptprd liq on (liq.account_number=a.account_number
+        left join FCUBS.cltbs_liq@fcrptprd liq on (liq.account_number=a.account_number
                         and liq.event_seq_no=a.event_seq_no
                         and liq.branch_code=a.branch_code);--added for CPRD-14680
 
@@ -1535,7 +1535,7 @@ if prun_type='batch' then --pe adhoc nu trebuiesc facute urm merge-uri
       select cust_ac_no,case when reason='C' then 'Customer' when reason='I' then 'Internal Purpose' else '' end as reason
       from (
         select cust_ac_no ,reason ,row_number() over  (partition by cust_ac_no order by seq_no desc) as rn
-        from fcbov.STTM_CUST_STMT_CUSTOM t
+        from FCUBS.STTM_CUST_STMT_CUSTOM t
         where (1=1)
         and status='U'
         and auth_stat='A'
@@ -1583,7 +1583,7 @@ end if;
 
 --generez extras daca pcont este diferit de null
 if prun_type='adhoc' then
- begin ---daca contul are current_status_flag=N, atunci eroare => contul nu este in FCBOV.
+ begin ---daca contul are current_status_flag=N, atunci eroare => contul nu este in FCUBS.
     select account_number into wac_no
     from bv_loan_account_set
     where account_number=pcont
@@ -1592,7 +1592,7 @@ if prun_type='adhoc' then
     and rownum=1; --sa nu am eroare daca returneaza mai multe linii
   exception
     when no_data_found then
-    wmesaj:='Account number '||pcont||' is not in FCBOV!';
+    wmesaj:='Account number '||pcont||' is not in FCUBS!';
     raise exceptie;
   end;
 
@@ -1632,7 +1632,7 @@ using( --modificat 09.05.2019 --CSIT-4567
         ,sum(case when component_name='COVID_19' then  nvl(amount_due,0)-nvl(amount_settled,0)
                  else nvl(accrued_amount,0)-nvl(amount_settled,0)
             end ) as dobanda --modificat 02.07.2020 pentru CREQ-378
-  from fcbov.cltb_account_schedules@fcrptprd a
+  from FCUBS.cltb_account_schedules@fcrptprd a
   where (1=1)
   and (1=case when pbranch is null then 1
               when pbranch is not null and a.branch_code=pbranch then 1
@@ -1913,7 +1913,7 @@ else nvl(evdesc.event_descr, ev.event_code) end --modificat 17.03.2020 --CPRD-13
       when ev.amount_tag like '%_WAVD' then 'WAVD'
       when ev.amount_tag like '%_LIQD' then 'LIQD'
       else 'N' end --rnog_trn_component_type --adaugat 08.04.2020
-FROM fcbov.CLTB_EVENT_ENTRIES@fcrptprd EV
+FROM FCUBS.CLTB_EVENT_ENTRIES@fcrptprd EV
 inner join BV_LOAN_ACCOUNT_SET ACC ON (/*EV.BRANCH_CODE=ACC.BRANCH_CODE AND*/ EV.ACCOUNT_NUMBER=ACC.ACCOUNT_NUMBER) --modificat 07.02.2020
 inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
 inner join (select * from  BV_LOAN_COMPONENTS comp where
@@ -1923,16 +1923,16 @@ inner join (select * from  BV_LOAN_COMPONENTS comp where
                    else 0
             end) comp on (ev.component_name=comp.component_name)
 inner join (select event_code, max(event_descr) as event_descr
-    from fcbov.Cstb_event@fcrptprd
+    from FCUBS.Cstb_event@fcrptprd
     where (1=1)
     and module='CL'--event_code='ACCR'
     group by event_code) evdesc on (ev.event_code=evdesc.event_code)
-left join ---FCBOV.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd c --modificat 10.10.2019
+left join ---FCUBS.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd c --modificat 10.10.2019
   (select * from
     (select row_number() over (partition by  ACCOUNT_NUMBER/*, BRANCH_CODE*/, COMPONENT_NAME, EVENT_CODE, EVENT_SEQ_NO
                                          order by EXECUTION_DATE) as rn --desc modificat 03.12.2019 -- cuat-2616
         , t.*
-        from FCBOV.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd t
+        from FCUBS.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd t
         where (1=case when prun_type='batch' then 1
             when prun_type='adhoc' and pcont=t.account_number then 1
             else 0 end) --adaugata 24.06.2020 sa mearga mai repede selectul
@@ -1945,9 +1945,9 @@ left join ---FCBOV.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd c --modificat 10.10.2019
           --and ev.component_name=c.component_name --modificat mai jos
           and ev.component_name = case when c.component_name='ALL' then ev.component_name else c.component_name end --modificat 08.04.2020 pentru CPRD-1314 --la REVV avem doar ALL pe col asta
           )
---left join fcbov.cltm_product_components@fcrptprd comp on (ev.product_code=comp.product_code
+--left join FCUBS.cltm_product_components@fcrptprd comp on (ev.product_code=comp.product_code
           --and ev.component_name=comp.component_name)--pentru component_desc
-left join fcbov.cltbs_liq@fcrptprd liq on (liq.account_number=ev.account_number --adaugat 04.12.2019 --CUAT-2740
+left join FCUBS.cltbs_liq@fcrptprd liq on (liq.account_number=ev.account_number --adaugat 04.12.2019 --CUAT-2740
                                   and liq.event_seq_no=ev.event_seq_no
                                   and liq.branch_code=ev.branch_code)
 WHERE  (1=1)
@@ -2014,7 +2014,7 @@ commit;
 merge into stg_cltb_event_entries c
 using (
   with bb as (select  ev.*
-  from fcbov.cltb_event_entries@fcrptprd ev
+  from FCUBS.cltb_event_entries@fcrptprd ev
   inner join BV_LOAN_ACCOUNT_SET ACC ON (EV.ACCOUNT_NUMBER=ACC.ACCOUNT_NUMBER)
   inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
   where  0= case when ev.event_code='MLIQ' and ev.DR_ACC='44.03.930' then 0
@@ -2455,7 +2455,7 @@ select bv_statements_sq.nextval
       when account_status='L' then 'Liquidated'
       else account_status end --account_status
 from BV_LOAN_ACCOUNT_SET b
-inner join fcbov.sttm_customer@fcrptprd cust on (b.customer_id=cust.customer_no)
+inner join FCUBS.sttm_customer@fcrptprd cust on (b.customer_id=cust.customer_no)
 where (1=1) --final_stmt_flag='Y'
 and (1=case when prun_type='batch' and nvl(b.final_stmt_flag,'N')='Y' then 1
             when prun_type='adhoc' and pcont=b.account_number and nvl(b.adhoc_flag,'N')='Y' then 1
@@ -2480,7 +2480,7 @@ commit;
 
 --adaugat 17.03.2021 - CPRD-3388 -> pentru Print Mode=Print Mail -> setez P pe tabela din flex
 if prun_type='batch' then
-  update fcbov.STTM_CUST_STMT_CUSTOM
+  update FCUBS.STTM_CUST_STMT_CUSTOM
   set status='P'--setez statusul P
   where (1=1)
   and status='U'
@@ -2678,15 +2678,15 @@ fetch c_conturi_loan into w_conturi_loan;
 exit when c_conturi_loan%notfound;
 
   w_final_interest_rate :=0;
-  fcbov.global.pr_init(w_conturi_loan.branch_code, 'SYSTEM');
+  FCUBS.global.pr_init(w_conturi_loan.branch_code, 'SYSTEM');
   if w_conturi_loan.product_code ='BEX7' then
-     w_final_interest_rate := fcbov.FN#_GET_FINAL_INT_RATE_BEX7(w_conturi_loan.branch_code,
+     w_final_interest_rate := FCUBS.FN#_GET_FINAL_INT_RATE_BEX7(w_conturi_loan.branch_code,
                                            w_conturi_loan.account_number,
                                            w_conturi_loan.product_code,
                                            w_errcode,
                                            w_err_params);
   else --sunt pe BL02
-    w_final_interest_rate := fcbov.FN#_GET_FINAL_INT_RATE_BL02(w_conturi_loan.branch_code,
+    w_final_interest_rate := FCUBS.FN#_GET_FINAL_INT_RATE_BL02(w_conturi_loan.branch_code,
                                            w_conturi_loan.account_number,
                                            w_conturi_loan.product_code,
                                            w_errcode,
@@ -2698,7 +2698,7 @@ exit when c_conturi_loan%notfound;
     ,1 --info, nu cred ca pun 2 -> eroare
     ,'loan_accounts_set'
     ,pdate
-    ,'The w_errcode is not null (fcbov.FN#_GET_FINAL_INT_RATE_). All parrameters: branch_code='||w_conturi_loan.branch_code
+    ,'The w_errcode is not null (FCUBS.FN#_GET_FINAL_INT_RATE_). All parrameters: branch_code='||w_conturi_loan.branch_code
     ||', ac_no='||w_conturi_loan.account_number||', product_code='||w_conturi_loan.product_code||', w_errcode='||w_errcode
     ||', w_err_params='||w_err_params||', response='||w_final_interest_rate ---sau sa zic nu am putut sa calculez interest_rate pt contul x .. functia y returneaza eroarea..
     ,puser

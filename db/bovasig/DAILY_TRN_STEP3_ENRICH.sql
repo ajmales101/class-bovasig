@@ -9,8 +9,8 @@ wmesaj varchar2(4000);
 exceptie exception;
 
 sqlstmt varchar2(4000);
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
-wsttm_dates fcbov.sttm_dates%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
+wsttm_dates FCUBS.sttm_dates%rowtype;
 --wcnt number;
 
 begin
@@ -23,7 +23,7 @@ end if;
 
 --verific parametrii de sistem
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -98,7 +98,7 @@ set final_details1= trim(substr(account_designation,1,35)) --pentru CSIT-3621 si
     else final_details2
     end
 where (1=1)
-and 1= case when product_code in (select product_code from fcbov.CSTM_PRODUCT WHERE MODULE in ('SI','FT') AND RECORD_STAT='O' AND AUTH_STAT ='A'/*pentru SIDTRONL si FTDTRONL*/) then 1
+and 1= case when product_code in (select product_code from FCUBS.CSTM_PRODUCT WHERE MODULE in ('SI','FT') AND RECORD_STAT='O' AND AUTH_STAT ='A'/*pentru SIDTRONL si FTDTRONL*/) then 1
     when product_code='FTRQ' then 1 --pentru AAT ecranul 1006
     when product_code ='24TA' then 1 --pentru CUAT-2296, trn_code=24T
     when product_code ='24PB' then 1 --pentru CUAT-2296, trn_code=24B
@@ -175,7 +175,7 @@ t.final_details3=case
 
 where t.trn_code in ('AAT','N01','24A','24B','24T') --adaugat 24A,24B,24T pt cuat-2296
 and drcr_ind='D'
-and 1= case when product_code in (select product_code from fcbov.CSTM_PRODUCT WHERE MODULE = 'SI' AND RECORD_STAT='O' AND AUTH_STAT ='A'/*pentru SIDTRONL*/) then 1
+and 1= case when product_code in (select product_code from FCUBS.CSTM_PRODUCT WHERE MODULE = 'SI' AND RECORD_STAT='O' AND AUTH_STAT ='A'/*pentru SIDTRONL*/) then 1
     when product_code='FTRQ' then 1 --pentru AAT ecranul 1006
     when product_code ='24TA' then 1 --pentru CUAT-2296, trn_code=24T
     when product_code ='24PB' then 1 --pentru CUAT-2296, trn_code=24B
@@ -260,7 +260,7 @@ commit;
 
 --populare detalii utility pentru CSIT-3853 , ecran 6501
 merge into STG_TRN_DAILY_LOG_enrich t
-using (SELECT PRODUCT_CODE FROM fcbov.CSTM_PRODUCT WHERE MODULE = 'CG' AND PRODUCT_TYPE = 'OC' AND RECORD_STAT='O' AND AUTH_STAT ='A')baza
+using (SELECT PRODUCT_CODE FROM FCUBS.CSTM_PRODUCT WHERE MODULE = 'CG' AND PRODUCT_TYPE = 'OC' AND RECORD_STAT='O' AND AUTH_STAT ='A')baza
 on (t.product_code=baza.product_code)
 when matched then update
 set
@@ -276,7 +276,7 @@ commit;
 
 --populare detalii pt N01, SIDTRONL si drcr_ind=C ?? --CSIT-4539
 merge into STG_TRN_DAILY_LOG_enrich t
-using (SELECT PRODUCT_CODE FROM fcbov.CSTM_PRODUCT WHERE MODULE = 'SI' AND RECORD_STAT='O' AND AUTH_STAT ='A')baza --????
+using (SELECT PRODUCT_CODE FROM FCUBS.CSTM_PRODUCT WHERE MODULE = 'SI' AND RECORD_STAT='O' AND AUTH_STAT ='A')baza --????
 on (t.product_code=baza.product_code)
 when matched then update
 set

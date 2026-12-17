@@ -11,7 +11,7 @@
   wday                   number;
   wmonth                 number;
   wyear                  number;
-  holidayList            fcbov.STTM_LCL_HOLIDAY.holiday_list%TYPE; 
+  holidayList            FCUBS.STTM_LCL_HOLIDAY.holiday_list%TYPE; 
 
 begin
 
@@ -40,7 +40,7 @@ begin
       begin
         SELECT HOLIDAY_LIST
           into holidayList
-          FROM fcbov.STTM_LCL_HOLIDAY t
+          FROM FCUBS.STTM_LCL_HOLIDAY t
          WHERE t.month = wmonth
            AND t.year = wyear
            AND t.branch_code = pbranch; 

@@ -98,6 +98,8 @@ public class MockBovasigDbRepository implements BovasigDbRepository {
                 "Annual Statement of Fees (EOY) staging job", null, null);
 
         // Seed BV_PARAMETRII
+        addParam("FCUBS_SCHEMA", "FCUBS", null, null);
+        addParam("BOVSECURITY_SCHEMA", "BOVASIG", null, null);
         addParam("XML_OUTPUT_DIR", "/u01/file_exchange/bovasig/XmlOutput/CASA/", null, null);
         addParam("LOAN_OUTPUT_DIR", "/u01/file_exchange/bovasig/XmlOutput/LOANS/", null, null);
         addParam("ADHOC_STATEMENTS_PATH", "/u01/file_exchange/bovasig/XmlOutput/ADHOC/", null, null);

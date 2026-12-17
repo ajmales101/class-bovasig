@@ -9,8 +9,8 @@ wmesaj varchar2(4000);
 exceptie exception;
 
 sqlstmt varchar2(4000);
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
-wsttm_dates fcbov.sttm_dates%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
+wsttm_dates FCUBS.sttm_dates%rowtype;
 --wcnt number;
 
 begin
@@ -22,7 +22,7 @@ end if;
 
 --verific parametrii de sistem
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -154,17 +154,17 @@ auth_timestamp --adaugat 10.04.2020
 )
 with udevals as (select nvl(rate,0)+nvl(amt,0) as suma,cond_key,ude_eff_dt,prod
   ,lead(ude_eff_dt,1,to_date('01.01.3000','dd.mm.yyyy')) over (partition by cond_key,prod order by ude_eff_dt asc ) as next_dt
-  from fcbov.ictb_udevals@fcrptprd
+  from FCUBS.ictb_udevals@fcrptprd
   where ude_id='INTEREST_RATE'),  --adaugat 10.10.2019 pentru CUAT-608 si 1801
  --am creat o noua coloana cu urmatoare ude_eff_dt si cand iau linia din tabel, trebuie ca value_dt sa fie intre ude_eff_dt si urm valoare
  --dar strict mai mare decat ude_eff_dt (linia cu cea mai mare ude_eff_dt, dar ude_eff_dt < value_date!)
-prd_code as (select product_code from fcbov.CSTM_PRODUCT
+prd_code as (select product_code from FCUBS.CSTM_PRODUCT
          WHERE MODULE in ('SI') AND RECORD_STAT='O' AND AUTH_STAT ='A'),
 
-prd_code_2 as (SELECT PRODUCT_CODE FROM fcbov.CSTM_PRODUCT
+prd_code_2 as (SELECT PRODUCT_CODE FROM FCUBS.CSTM_PRODUCT
          WHERE MODULE = 'CG' AND PRODUCT_TYPE = 'OC' AND RECORD_STAT='O' AND AUTH_STAT ='A'),
 
-prd_code_3 as (select product_code from fcbov.CSTM_PRODUCT
+prd_code_3 as (select product_code from FCUBS.CSTM_PRODUCT
          WHERE MODULE in ('FT') AND RECORD_STAT='O' AND AUTH_STAT ='A')
 
 select dl.ac_no
@@ -246,7 +246,7 @@ select dl.ac_no
       else STTM_TRN_CODE.TRN_DESC end --STTM_TRN_CODE.TRN_DESC */
 , case when dl.TRN_CODE='ITS' and dl.DRCR_IND='D'
 and ictm.maturity_date is not null --adaugat pentru CUAT-746 --doar pt TD trebuie sa se faca case-ul, pentru CASA trebuie sa intre pe else
-and exists( select 1 from stg_actb_trn_log_enriched pp -- fcbov.actb_daily_log@fcrptprd pp
+and exists( select 1 from stg_actb_trn_log_enriched pp -- FCUBS.actb_daily_log@fcrptprd pp
     where dl.ac_no=pp.ac_no
     and pp.value_dt<>ictm.int_start_date
     AND TO_CHAR(pp.value_dt,'DD/MM/YYYY')=TO_CHAR(dl.value_dt,'DD/MM/YYYY')
@@ -254,7 +254,7 @@ and exists( select 1 from stg_actb_trn_log_enriched pp -- fcbov.actb_daily_log@f
     and dl.lcy_amount=pp.lcy_amount
     and pp.drcr_ind='C')
     /* Anna-Maria*/
-and not exists (select 1 from stg_actb_trn_log_enriched pp -- fcbov.actb_daily_log@fcrptprd pp
+and not exists (select 1 from stg_actb_trn_log_enriched pp -- FCUBS.actb_daily_log@fcrptprd pp
     where dl.trn_ref_no=pp.trn_ref_no
     AND TO_CHAR(pp.value_dt,'DD/MM/YYYY')=TO_CHAR(dl.value_dt,'DD/MM/YYYY')
     and pp.trn_code='ITS'
@@ -264,12 +264,12 @@ and not exists (select 1 from stg_actb_trn_log_enriched pp -- fcbov.actb_daily_l
     and pp.CUST_GL='A')
         then 'REVERSAL OF INTEREST EARNED '||rtrim(to_char(udevals.suma,'FM99,999,999,999,999,990.99999'),'.')||'%' --modificat 31.10.2019 pt CUAT-608 sa imi afiseze 10% in loc de 10.0%
            /*replace('REVERSAL OF INTEREST EARNED'||' '||
-                trim(to_char(/*(select nvl(rate,0)+nvl(amt,0) from fcbov.ictb_udevals@fcrptprd where s.branch_code||dl.AC_NO=cond_key
+                trim(to_char(/*(select nvl(rate,0)+nvl(amt,0) from FCUBS.ictb_udevals@fcrptprd where s.branch_code||dl.AC_NO=cond_key
                                 and ude_id='INTEREST_RATE'
                                 and ude_eff_dt=(select max(d.ude_eff_dt)
-                                    from fcbov.ictb_udevals@fcrptprd d
+                                    from FCUBS.ictb_udevals@fcrptprd d
                                     where s.branch_code||dl.AC_NO=d.cond_key
-                                    and d.ude_eff_dt<nvl(ictm.last_rollover_date,(select today from fcbov.sttm_dates@fcrptprd where branch_code=s.branch_code )) --nvl(,pdate)
+                                    and d.ude_eff_dt<nvl(ictm.last_rollover_date,(select today from FCUBS.sttm_dates@fcrptprd where branch_code=s.branch_code )) --nvl(,pdate)
                                     --cf cu mail-ul lui Teo Macovei (din 02.10.2019) conditia de mai sus trebuia inlocuita cu:
                                     --and dl.value_dt>d.ude_eff_dt
                                     AND d.ude_id='INTEREST_RATE' )
@@ -284,13 +284,13 @@ when dl.TRN_CODE='ITS'
 when dl.TRN_CODE='ITS' and dl.DRCR_IND='C' and ictm.maturity_date is not null --adaugat pentru CUAT-746
     then 'INTEREST EARNED '||rtrim(to_char(udevals.suma,'FM99,999,999,999,999,990.99999'),'.')||'%'
       /*replace('INTEREST EARNED'||' '||
-    trim(to_char(/*(select nvl(rate,0)+nvl(amt,0) from fcbov.ictb_udevals@fcrptprd
+    trim(to_char(/*(select nvl(rate,0)+nvl(amt,0) from FCUBS.ictb_udevals@fcrptprd
                          where s.branch_code||dl.AC_NO=cond_key
                          and ude_id='INTEREST_RATE'
                          and ude_eff_dt=(select max(d.ude_eff_dt)
-                             from fcbov.ictb_udevals@fcrptprd d
+                             from FCUBS.ictb_udevals@fcrptprd d
                              where s.branch_code||dl.AC_NO=d.cond_key
-                             and d.ude_eff_dt<nvl(ictm.last_rollover_date,(select today from fcbov.sttm_dates@fcrptprd where branch_code=dl.ac_branch ))
+                             and d.ude_eff_dt<nvl(ictm.last_rollover_date,(select today from FCUBS.sttm_dates@fcrptprd where branch_code=dl.ac_branch ))
                              --cf cu mail-ul lui Teo Macovei (din 02.10.2019) conditia de mai sus trebuia inlocuita cu:
                              --and dl.value_dt>d.ude_eff_dt
                              AND d.ude_id='INTEREST_RATE' )
@@ -301,7 +301,7 @@ when dl.TRN_CODE='ITS' and dl.DRCR_IND='C' and ictm.maturity_date is not null --
 when dl.TRN_CODE='TLQ'
     and dl.DRCR_IND='D'
     and ictm.maturity_date is not null --adaugat pentru CUAT-746
-    AND   exists (SELECT a.ac_no FROM stg_actb_trn_log_enriched a --fcbov.actb_daily_log@ a
+    AND   exists (SELECT a.ac_no FROM stg_actb_trn_log_enriched a --FCUBS.actb_daily_log@ a
       where a.drcr_ind='C'
       and a.trn_dt=dl.trn_dt
       and a.lcy_amount=dl.lcy_amount
@@ -324,7 +324,7 @@ else STTM_TRN_CODE.TRN_DESC end --trn_desc --modificat cf. mailul de la Teo Maco
             else ''
           end
       when bv_template_details.tmpldet_template_id=2 and dl.DRCR_IND='C'-- and-ul pentru CSIT-3637
-           then fcbov.ISTBS_CONTRACTIS.ORDERING_CUSTOMER2
+           then FCUBS.ISTBS_CONTRACTIS.ORDERING_CUSTOMER2
       when bv_template_details.tmpldet_template_id=3 then case when dl.trn_code='N03' and dl.module='SI' then ISTBS_CONTRACTIS.ext_party_name else cm.cpty_name end
       when bv_template_details.tmpldet_template_id=4 then substr(to_char(t.cr_card_no),1,4)
           ||case when length(substr(to_char(t.cr_card_no),5,8))>0 then ' **** **** ' else '' end
@@ -628,8 +628,8 @@ end --as details8
 ,dl.save_timestamp --adaugat 10.04.2020
 ,dl.auth_timestamp --adaugat 10.04.2020
 FROM stg_actb_trn_log_enriched dl
-inner join fcbov.sttm_cust_account@fcrptprd s on(dl.ac_no=s.cust_ac_no /*and s.branch_code=dl.ac_branch*/) --modificat 05.02.2020
-Left join FCBOV.STTM_TRN_CODE@fcrptprd  ON (STTM_TRN_CODE.TRN_CODE=dl.TRN_CODE)
+inner join FCUBS.sttm_cust_account@fcrptprd s on(dl.ac_no=s.cust_ac_no /*and s.branch_code=dl.ac_branch*/) --modificat 05.02.2020
+Left join FCUBS.STTM_TRN_CODE@fcrptprd  ON (STTM_TRN_CODE.TRN_CODE=dl.TRN_CODE)
 --Left join bv_template_details on (dl.TRN_CODE=bv_template_details.tmpldet_trn_code and bv_template_details.tmpldet_status='1') modificat victor CREQ-639 OBPM
 Left join(select --* --from phbov.PSTB_OUT_TXN@PHUB
 to_char(PSTB_OUT_TXN.txn_ref_no) txn_ref_no
@@ -775,8 +775,8 @@ left join (select a.*, b.tmpldet_trn_code, b.tmpldet_template_id from bv_templat
                else 0
              end ---asta trebuie aici
 )
-Left join FCBOV.DETB_RTL_TELLER@fcrptprd rtl ON (dl.TRN_REF_NO=rtl.TRN_REF_NO)
-/*Left join FCBOV.FTTBS_CONTRACT_MASTER  ON (dl.module='FT' and dl.TRN_REF_NO=FTTBS_CONTRACT_MASTER.CONTRACT_REF_NO
+Left join FCUBS.DETB_RTL_TELLER@fcrptprd rtl ON (dl.TRN_REF_NO=rtl.TRN_REF_NO)
+/*Left join FCUBS.FTTBS_CONTRACT_MASTER  ON (dl.module='FT' and dl.TRN_REF_NO=FTTBS_CONTRACT_MASTER.CONTRACT_REF_NO
   and( 1= case when dl.event_sr_no=FTTBS_CONTRACT_MASTER.event_seq_no then 1
   when
     to_char(FTTBS_CONTRACT_MASTER.accounting_date,'dd/mm/yyyy')= to_char(nvl(case when dl.module='RT' then rtl.VALUE_DT
@@ -785,19 +785,19 @@ Left join FCBOV.DETB_RTL_TELLER@fcrptprd rtl ON (dl.TRN_REF_NO=rtl.TRN_REF_NO)
   else 0 end )
   )*/
 Left join (select * from (select c.*,row_number() over (partition by contract_ref_no order by event_seq_no desc) rn
-      from FCBOV.FTTBS_CONTRACT_MASTER@fcrptprd  c) where rn=1
+      from FCUBS.FTTBS_CONTRACT_MASTER@fcrptprd  c) where rn=1
       )FTTBS_CONTRACT_MASTER on (FTTBS_CONTRACT_MASTER.contract_ref_no=dl.TRN_REF_NO and dl.module='FT')
-left join fcbov.ICTMS_ACC@fcrptprd ictm on (dl.ac_no=ictm.acc and dl.ac_branch=ictm.brn)
----Left join FCBOV.ISTM_INSTR_TXN ON (ISTM_INSTR_TXN.contract_ref_no=dl.TRN_REF_NO)
+left join FCUBS.ICTMS_ACC@fcrptprd ictm on (dl.ac_no=ictm.acc and dl.ac_branch=ictm.brn)
+---Left join FCUBS.ISTM_INSTR_TXN ON (ISTM_INSTR_TXN.contract_ref_no=dl.TRN_REF_NO)
 Left join (select * from (select c.*,row_number() over (partition by contract_ref_no order by version_no desc) rn
-      from FCBOV.ISTM_INSTR_TXN@fcrptprd  c) where rn=1
+      from FCUBS.ISTM_INSTR_TXN@fcrptprd  c) where rn=1
       )ISTM_INSTR_TXN on (ISTM_INSTR_TXN.contract_ref_no=dl.TRN_REF_NO)
-/*Left join fcbov.PCTB_CONTRACT_MASTER@fcrptprd cm ON (dl.TRN_REF_NO=cm.AC_ENTRY_REF_NO
+/*Left join FCUBS.PCTB_CONTRACT_MASTER@fcrptprd cm ON (dl.TRN_REF_NO=cm.AC_ENTRY_REF_NO
           and dl.ac_no=cm.cust_ac_no
           and dl.ac_branch =cm.cust_ac_brn
           and dl.fcy_amount=cm.fcy_amount)*/
 left join (select * from(select row_number() over(partition by AC_ENTRY_REF_NO,cust_ac_no,cust_ac_brn order by cust_ac_no ) rn,t.*
-     from fcbov.PCTB_CONTRACT_MASTER@fcrptprd   t ) where rn=1)cm
+     from FCUBS.PCTB_CONTRACT_MASTER@fcrptprd   t ) where rn=1)cm
           ON (dl.TRN_REF_NO=cm.AC_ENTRY_REF_NO
           and dl.ac_no=cm.cust_ac_no
           and dl.ac_branch =cm.cust_ac_brn)
@@ -1230,11 +1230,11 @@ LEFT JOIN (
 --CREQ-883
 
 
-Left join fcbov.CSTB_CC_PAYMENT_DTLS@fcrptprd t ON (dl.TRN_REF_NO=t.trn_ref_no)
-Left join fcbov.CATMS_STOP_PAYMENTS@fcrptprd c on(dl.TRN_REF_NO=c.trn_ref_no
+Left join FCUBS.CSTB_CC_PAYMENT_DTLS@fcrptprd t ON (dl.TRN_REF_NO=t.trn_ref_no)
+Left join FCUBS.CATMS_STOP_PAYMENTS@fcrptprd c on(dl.TRN_REF_NO=c.trn_ref_no
           and dl.ac_no=c.account
           and dl.ac_branch =c.branch)
-Left join fcbov.ISTBS_CONTRACTIS@fcrptprd on(ISTBS_CONTRACTIS.contract_ref_no=dl.TRN_REF_NO
+Left join FCUBS.ISTBS_CONTRACTIS@fcrptprd on(ISTBS_CONTRACTIS.contract_ref_no=dl.TRN_REF_NO
           and ISTBS_CONTRACTIS.event_seq_no=dl.event_sr_no
           --and ISTBS_CONTRACTIS.account=dl.ac_no
           and ISTBS_CONTRACTIS.amount_tag= case when dl.trn_code='N03' and dl.module='SI' then 'AMT_EQV'
@@ -1242,8 +1242,8 @@ Left join fcbov.ISTBS_CONTRACTIS@fcrptprd on(ISTBS_CONTRACTIS.contract_ref_no=dl
 --am adaugat in plus --pentru CUAT-792
 left join ( select * from (select t.*,
                                   row_number() over (partition by t.contract_ref_no order by t.event_seq_no desc,nvl(t.ex_rate,0) desc) rn
-                           from fcbov.ISTBS_CONTRACTIS@fcrptprd t
-                                    left join fcbov.cstb_contract@fcrptprd tt on (t.contract_ref_no = tt.contract_ref_no and t.event_seq_no = tt.latest_event_seq_no)
+                           from FCUBS.ISTBS_CONTRACTIS@fcrptprd t
+                                    left join FCUBS.cstb_contract@fcrptprd tt on (t.contract_ref_no = tt.contract_ref_no and t.event_seq_no = tt.latest_event_seq_no)
                           )where rn=1
     )ISTBS_CONTRACTIS_ex
     on (ISTBS_CONTRACTIS_ex.contract_ref_no=dl.TRN_REF_NO
@@ -1251,22 +1251,22 @@ left join ( select * from (select t.*,
         )
 
 Left join (select * from (select c.*,row_number() over (partition by contract_ref_no order by event_seq_no desc) rn --,event_seq_no
-      from FCBOV.sitb_contract_master@fcrptprd  c ) where rn=1 )  sitb_cm  --where event_code='OPEN' --modificat pentru CUAT-793
+      from FCUBS.sitb_contract_master@fcrptprd  c ) where rn=1 )  sitb_cm  --where event_code='OPEN' --modificat pentru CUAT-793
       on (sitb_cm.contract_ref_no=dl.TRN_REF_NO)--pentru CSIT-4538
-Left join fcbov.cstb_clearing_master@fcrptprd cstb_cm on (cstb_cm.REFERENCE_NO=dl.trn_ref_no)--pentru CUAT-481
-Left join fcbov.DETB_RT_MIC_MASTER_EE_CU@fcrptprd rt_m
+Left join FCUBS.cstb_clearing_master@fcrptprd cstb_cm on (cstb_cm.REFERENCE_NO=dl.trn_ref_no)--pentru CUAT-481
+Left join FCUBS.DETB_RT_MIC_MASTER_EE_CU@fcrptprd rt_m
       on (rt_m.ext_ref_no=rtl.xref and to_char(rt_m.cr_ac_no)=rtl.txn_acc and rt_m.cr_ac_brn=rtl.txn_branch) --pentru CUAT-426
-Left join fcbov.ICTMS_ACC@fcrptprd c on dl.AC_NO=c.acc
+Left join FCUBS.ICTMS_ACC@fcrptprd c on dl.AC_NO=c.acc
 Left join (select * from (
       select field_val_6,contract_ref_no,row_number() over (partition by contract_ref_no order by version_no desc) as rn
-       from fcbov.cstm_contract_userdef_fields@fcrptprd
+       from FCUBS.cstm_contract_userdef_fields@fcrptprd
       ) where rn=1)cstm_c_userdef on (cstm_c_userdef.contract_ref_no=dl.trn_ref_no)
 /*Left join (select addl_text, reference_no, evnt_seq_no
               from (select addl_text, reference_no, evnt_seq_no, row_number() over (partition by reference_no order by evnt_seq_no desc) as rn
-                   from fcbov.CSTBS_ADDL_TEXT@fcrptprd
+                   from FCUBS.CSTBS_ADDL_TEXT@fcrptprd
               ) where rn=1
           ) cstb_additional_text on (dl.trn_ref_no=cstb_additional_text.reference_no) --pentru CUAT-756*/ --comentat 04.02.2020 --CPRD-260
-Left join fcbov.CSTBS_ADDL_TEXT@fcrptprd cstb_additional_text on (dl.trn_ref_no=cstb_additional_text.reference_no
+Left join FCUBS.CSTBS_ADDL_TEXT@fcrptprd cstb_additional_text on (dl.trn_ref_no=cstb_additional_text.reference_no
                                                               and dl.event_sr_no = cstb_additional_text.evnt_seq_no)--pentru CPRD-260
 left join udevals on (dl.ac_branch||dl.ac_no=udevals.cond_key
            and dl.product=udevals.prod
@@ -1279,7 +1279,7 @@ left join udevals on (dl.ac_branch||dl.ac_no=udevals.cond_key
            )---adaugata 10.10.2019 --pt TD -CUAT-608 si 1801
 left join (select account_number,esn,field_char_7 from
             (select account_number,esn,field_char_7,row_number() over (partition by account_number,esn order by esn) rn
-                from fcbov.cltb_account_event_userdef@fcrptprd
+                from FCUBS.cltb_account_event_userdef@fcrptprd
             )where rn=1
            ) cltb on (cltb.account_number=dl.related_account and cltb.esn=dl.event_sr_no) --adaugat 30.03.2022 pentru CREQ-423
 /*WHERE  (1=1)
@@ -1445,8 +1445,8 @@ using(
   rtrim(xmlagg(xmlelement(e, t.check_no || ';')).extract('//text()'),',') as cheque_no
   from (
     Select distinct a.account_no, b.ent_dt, b.amt, a.check_no
-    from fcbov.fbtb_ovd_cu@fcrptprd a
-         , fcbov.ICTB_ENTRIES_HISTORY@fcrptprd b
+    from FCUBS.fbtb_ovd_cu@fcrptprd a
+         , FCUBS.ICTB_ENTRIES_HISTORY@fcrptprd b
     where (1=1)--a.account_no = '50000099676'--
     and a.account_no = b.acc
     and b.prod = 'CRCH'
@@ -1478,7 +1478,7 @@ message_log
 merge into STG_TRN_DAILY_LOG_enrich trn
 USING(
   select cust_ac_no, ac_desc
-  from fcbov.sttms_cust_account@fcrptprd
+  from FCUBS.sttms_cust_account@fcrptprd
 )baza
 ON (--trn.trn_code='AAT' and
    trn.other_account=baza.cust_ac_no)
@@ -1507,7 +1507,7 @@ message_log
 ,'');
 
 --populare account_designation cu other_account
-merge into STG_TRN_DAILY_LOG_enrich trn --modificat 05.02.2020 -> am adaugat @fcrptprd la tabelul fcbov.sttm_cust_account
+merge into STG_TRN_DAILY_LOG_enrich trn --modificat 05.02.2020 -> am adaugat @fcrptprd la tabelul FCUBS.sttm_cust_account
 USING(
 SELECT * FROM ( --actualizat cu PROD - 04.02.2020
   SELECT STBRANCH_CODE, STCUST_AC_NO, drbranch_code , DRCUST_AC_NO, ROW_NUMBER()
@@ -1521,11 +1521,11 @@ SELECT * FROM ( --actualizat cu PROD - 04.02.2020
   from
   (
     select branch_code, cust_ac_no, joint_holder_code, joint_holder_description
-    from fcbov.sttm_ac_linked_entities@fcrptprd a
+    from FCUBS.sttm_ac_linked_entities@fcrptprd a
   ) stanga,
   (
     select branch_code, cust_ac_no, joint_holder_code, joint_holder_description
-    from fcbov.sttm_ac_linked_entities@fcrptprd a
+    from FCUBS.sttm_ac_linked_entities@fcrptprd a
   ) dreapta
   where stanga.cust_ac_no <> dreapta.cust_ac_no
   and stanga.joint_holder_code=dreapta.joint_holder_code
@@ -1540,11 +1540,11 @@ SELECT * FROM ( --actualizat cu PROD - 04.02.2020
   from
   (
     select branch_code, cust_ac_no, cust_no
-    from fcbov.sttm_cust_account@fcrptprd a
+    from FCUBS.sttm_cust_account@fcrptprd a
   ) conturi_stanga,
   (
     select branch_code, cust_ac_no, cust_no
-    from fcbov.sttm_cust_account@fcrptprd a
+    from FCUBS.sttm_cust_account@fcrptprd a
   ) conturi_dreapta
   where conturi_stanga.cust_ac_no <> conturi_dreapta.cust_ac_no
   and conturi_stanga.cust_no=conturi_dreapta.cust_no
@@ -1559,11 +1559,11 @@ SELECT * FROM ( --actualizat cu PROD - 04.02.2020
   from
   (
     select branch_code, cust_ac_no, cust_no
-    from fcbov.sttm_cust_account@fcrptprd a
+    from FCUBS.sttm_cust_account@fcrptprd a
   ) conturi_stanga,
   (
     select branch_code, cust_ac_no, joint_holder_code, joint_holder_description
-    from fcbov.sttm_ac_linked_entities@fcrptprd a
+    from FCUBS.sttm_ac_linked_entities@fcrptprd a
   ) conturi_dreapta
   where conturi_stanga.cust_ac_no <> conturi_dreapta.cust_ac_no
   and conturi_stanga.cust_no=conturi_dreapta.joint_holder_code
@@ -1578,11 +1578,11 @@ SELECT * FROM ( --actualizat cu PROD - 04.02.2020
   from
   (
     select branch_code, cust_ac_no, joint_holder_code, joint_holder_description
-    from fcbov.sttm_ac_linked_entities@fcrptprd a
+    from FCUBS.sttm_ac_linked_entities@fcrptprd a
   ) conturi_stanga,
   (
     select branch_code, cust_ac_no, cust_no
-    from fcbov.sttm_cust_account@fcrptprd a
+    from FCUBS.sttm_cust_account@fcrptprd a
   ) conturi_dreapta
   where conturi_stanga.cust_ac_no <> conturi_dreapta.cust_ac_no
   and conturi_dreapta.cust_no=conturi_stanga.joint_holder_code
@@ -1762,7 +1762,7 @@ b.ac_ccy ccy,
 drcr_ind drcr,
 b.ac_entry_sr_no,                --13
 b.trn_code
-from fcbov.pctb_contract_master a, STG_TRN_DAILY_LOG_enrich b
+from FCUBS.pctb_contract_master a, STG_TRN_DAILY_LOG_enrich b
 where b.trn_dt=pdate--to_date('10/12/2020','dd/mm/yyyy')
 and b.trn_ref_no=a.prod_ref_no
 and a.cust_ac_no=b.ac_no
@@ -1812,7 +1812,7 @@ cust.full_name  ,type_field
                  select a.cust_ac_no cust_ac_no,a.xref xref,a.trn_date trn_date,
                  a.num_field_name field_name,to_char(a.num_field_val) field_val,
                  b.template_name template_name,c.field_position field_position,'Num' type_field
-                 from fcbov.sttm_template_num_rt_ee_cu a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_NUM_EE_CU c
+                 from FCUBS.sttm_template_num_rt_ee_cu a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_NUM_EE_CU c
                  where a.cust_ac_no=b.cust_ac_no
                  and b.template_name=c.template_name
                  and a.num_field_name=c.field_name
@@ -1820,7 +1820,7 @@ cust.full_name  ,type_field
                  select a.cust_ac_no cust_ac_no,a.xref xref,a.trn_date trn_date,
                  a.text_field_name field_name,a.text_field_val field_val,
                  b.template_name template_name,c.field_position field_position,'Text' type_field
-                 from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_text_EE_CU c
+                 from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_text_EE_CU c
                  where a.cust_ac_no=b.cust_ac_no
                  and b.template_name=c.template_name
                  and a.text_field_name=c.field_name
@@ -1833,15 +1833,15 @@ cust.full_name  ,type_field
                  b.template_name template_name,
                  c.field_position field_position,
                  'Date' type_field
-                 from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a, fcbov.sttm_cust_account_custom b,
-                  fcbov.STTM_TEMPLATE_date_EE_CU c
+                 from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a, FCUBS.sttm_cust_account_custom b,
+                  FCUBS.STTM_TEMPLATE_date_EE_CU c
                  where a.cust_ac_no=b.cust_ac_no
                  and b.template_name=c.template_name
                  and a.date_field_name=c.field_name
                  ) p1,
-                 fcbov.detb_rtl_teller casa,
-                 fcbov.sttm_cust_account custacc,
-                 fcbov.sttm_customer cust
+                 FCUBS.detb_rtl_teller casa,
+                 FCUBS.sttm_cust_account custacc,
+                 FCUBS.sttm_customer cust
        where e.trn_dt=pdate
        and p1.xref=e.EXTERNAL_REF_NO
        and casa.xref=e.EXTERNAL_REF_NO
@@ -1880,7 +1880,7 @@ STG_TRN_DAILY_LOG_enrich e,
   b.template_name template_name,
   c.field_position field_position,
   'Num' type_field
-  from FCBOV.sttm_template_num_rt_ee_cu a, FCBOV.sttm_cust_account_custom b, FCBOV.STTM_TEMPLATE_NUM_EE_CU c
+  from FCUBS.sttm_template_num_rt_ee_cu a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_NUM_EE_CU c
   where a.cust_ac_no=b.cust_ac_no
   and b.template_name=c.template_name
   and a.num_field_name=c.field_name
@@ -1895,7 +1895,7 @@ STG_TRN_DAILY_LOG_enrich e,
   b.template_name template_name,
   c.field_position field_position,
   'Text' type_field
-  from FCBOV.STTM_TEMPLATE_TEXT_RT_EE_CU a, FCBOV.sttm_cust_account_custom b, FCBOV.STTM_TEMPLATE_text_EE_CU c
+  from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_text_EE_CU c
   where a.cust_ac_no=b.cust_ac_no
   and b.template_name=c.template_name
   and a.text_field_name=c.field_name
@@ -1910,14 +1910,14 @@ STG_TRN_DAILY_LOG_enrich e,
   b.template_name template_name,
   c.field_position field_position,
   'Date' type_field
-  from FCBOV.STTM_TEMPLATE_DATE_RT_EE_CU a, FCBOV.sttm_cust_account_custom b
-  , FCBOV.STTM_TEMPLATE_date_EE_CU c
+  from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a, FCUBS.sttm_cust_account_custom b
+  , FCUBS.STTM_TEMPLATE_date_EE_CU c
   where a.cust_ac_no=b.cust_ac_no
   and b.template_name=c.template_name
   and a.date_field_name=c.field_name
-) p1, FCBOV.cstb_clearing_master a,
-FCBOV.sttm_cust_account c,
-fcbov.sttm_customer cust
+) p1, FCUBS.cstb_clearing_master a,
+FCUBS.sttm_cust_account c,
+FCUBS.sttm_customer cust
 where (1=1)
 and e.trn_dt=pdate
 and p1.xref=e.EXTERNAL_REF_NO
@@ -1951,9 +1951,9 @@ from
                     c.field_position field_position,
                     'Text' type_field
                  from (select * from (select t.*,row_number() over(partition by contract_ref_no,text_field_name order by event_seq_no desc) rn --cust_ac_no
-                 from fcbov.SITB_TEMPLATE_TEXT_EE_CU t) where rn=1) a,
-                 fcbov.sttm_cust_account_custom b ,
-                 fcbov.STTM_TEMPLATE_text_EE_CU c
+                 from FCUBS.SITB_TEMPLATE_TEXT_EE_CU t) where rn=1) a,
+                 FCUBS.sttm_cust_account_custom b ,
+                 FCUBS.STTM_TEMPLATE_text_EE_CU c
                       where a.cust_ac_no=b.cust_ac_no
                       and b.template_name=c.template_name
                       and a.text_field_name=c.field_name
@@ -1962,25 +1962,25 @@ from
 
                       select a.cust_ac_no cust_ac_no,a.contract_ref_no xref,a.num_field_name field_name,
                       to_char(a.num_field_val) field_val,b.template_name template_name,c.field_position field_position,'Num' type_field
-                      from fcbov.SITB_TEMPLATE_NUM_EE_CU a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_NUM_EE_CU c
+                      from FCUBS.SITB_TEMPLATE_NUM_EE_CU a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_NUM_EE_CU c
                       where a.cust_ac_no=b.cust_ac_no
                       and b.template_name=c.template_name
                       and a.num_field_name=c.field_name
-                      and a.event_seq_no=(select max(event_seq_no) from fcbov.SITB_TEMPLATE_NUM_EE_CU where a.contract_ref_no=contract_ref_no and a.num_field_name=num_field_name) -- a.cust_ac_no=cust_ac_no
+                      and a.event_seq_no=(select max(event_seq_no) from FCUBS.SITB_TEMPLATE_NUM_EE_CU where a.contract_ref_no=contract_ref_no and a.num_field_name=num_field_name) -- a.cust_ac_no=cust_ac_no
 
                       union all
 
                       select a.cust_ac_no cust_ac_no,a.contract_ref_no xref,a.date_field_name field_name,
                       to_char(a.date_field_val,'dd/mm/yyyy') field_val,b.template_name template_name,c.field_position field_position,'Date' type_field
-                      from fcbov.SITB_TEMPLATE_DATE_EE_CU a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_DATE_EE_CU c
+                      from FCUBS.SITB_TEMPLATE_DATE_EE_CU a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_DATE_EE_CU c
                       where a.cust_ac_no=b.cust_ac_no
                       and b.template_name=c.template_name
                       and a.date_field_name=c.field_name
                       and a.event_seq_no=(select max(event_seq_no)
-                      from fcbov.SITB_TEMPLATE_DATE_EE_CU where a.contract_ref_no=contract_ref_no and a.date_field_name=date_field_name) --a.cust_ac_no=cust_ac_no
+                      from FCUBS.SITB_TEMPLATE_DATE_EE_CU where a.contract_ref_no=contract_ref_no and a.date_field_name=date_field_name) --a.cust_ac_no=cust_ac_no
  ) p2,
-                      fcbov.sttm_customer cl,
-                      fcbov.sttm_cust_account acc,
+                      FCUBS.sttm_customer cl,
+                      FCUBS.sttm_cust_account acc,
                       --bv_all_ac_entries
                       --bv_all_ac_entries
                       STG_TRN_DAILY_LOG_enrich dlog

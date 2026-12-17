@@ -14,8 +14,8 @@
   wnarrative bv_parametrii.pr_valoare2_en%type;
   wcharge_value bv_parametrii.pr_valoare2_en%type;
   wccy bv_parametrii.pr_valoare2_en%type;
-  wdata_bancara fcbov.sttm_dates.today%type;
-  wsystemparams bovsecurity.bv_system_parameters%rowtype;
+  wdata_bancara FCUBS.sttm_dates.today%type;
+  wsystemparams BOVASIG.bv_system_parameters%rowtype;
 ----
 begin
 
@@ -65,7 +65,7 @@ exception
 end;
 
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -79,17 +79,17 @@ end if;
 
   begin
   if wsystemparams.system_type<>'TEST' then --prod sau uat
-     select today into wdata_bancara from fcbov.sttm_dates where branch_code=wsystemparams.ho_branch_code;
+     select today into wdata_bancara from FCUBS.sttm_dates where branch_code=wsystemparams.ho_branch_code;
   end if;
   if wsystemparams.system_type='TEST' then
-     select today into wdata_bancara from fcbov.sttm_dates
+     select today into wdata_bancara from FCUBS.sttm_dates
      where branch_code=nvl(( select distinct bv_branch from bv_statements
      where charge_flag='Y' and charge_status='U' and rownum=1),wsystemparams.ho_branch_code); --daca selectul nu returneaza nimic, pun ho_branch_code
      --pe test o sa am un singur branch
   end if;
   exception
     when no_data_found then
-    wmesaj:='Banking date not found in fcbov.sttm_dates!';
+    wmesaj:='Banking date not found in FCUBS.sttm_dates!';
     raise exceptie;
   end;
 

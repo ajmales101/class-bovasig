@@ -25,7 +25,7 @@ weom varchar2(1);
 wdeftrnno number;
 
 wproces bv_processes%rowtype;
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
 wfinal_flag bv_casa_account_set.accset_final_stmt_flag%type;
 
 wac_no bv_statements.bv_account_number%type;
@@ -39,7 +39,7 @@ wmaxvalori_td number;
 type wvector is VARRAY(1000) of date;
 wvaloridate wvector:= wvector();
 wvaloridate_td wvector:= wvector();
-wsttm_dates bv_sttm_dates%rowtype;--fcbov.sttm_dates%rowtype;
+wsttm_dates bv_sttm_dates%rowtype;--FCUBS.sttm_dates%rowtype;
 
 --modificat 19.09.2019 sa ia tipul de pe tabela de parametrii (tipul este al coloanei pr_valoare2_en pentru toate variabilele!)
 wvaloare1_capital_disp bv_parametrii.pr_valoare2_en%type;
@@ -54,7 +54,7 @@ wvaloare3_interest_disp bv_parametrii.pr_valoare2_en%type;
 w_prev_bank_date  date;
 w_today date;
 w_next_bank_date date;
-wsttm_dates_raportare fcbov.sttm_dates@fcrptprd%rowtype;
+wsttm_dates_raportare FCUBS.sttm_dates@fcrptprd%rowtype;
 wbv_sttm_dates bv_sttm_dates%rowtype;
 
 w_nr_conturi_adhoc number;
@@ -68,7 +68,7 @@ end if;
 pidproces:=202537;
 
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -107,7 +107,7 @@ end if;
 
 if prun_type='batch' then
   begin
-    select * into wsttm_dates_raportare from fcbov.sttm_dates@fcrptprd
+    select * into wsttm_dates_raportare from FCUBS.sttm_dates@fcrptprd
      where (1=1)
      and 1= case when wsystemparams.system_type<>'TEST' and branch_code=wsystemparams.ho_branch_code then 1
               when wsystemparams.system_type='TEST' and branch_code=pbranch then 1
@@ -121,13 +121,13 @@ if prun_type='batch' then
     pdate:=pdate-1;
   exception
     when no_data_found then
-      wmesaj:='Banking date not found in fcbov.sttm_dates@fcrptprd!';
+      wmesaj:='Banking date not found in FCUBS.sttm_dates@fcrptprd!';
       raise exceptie;
   end;
 else --sunt pe adhoc
   ---iau data bancara de la noi pentru adhoc
   begin
-    select * into wbv_sttm_dates from bv_sttm_dates --fcbov.sttm_dates@fcrptprd
+    select * into wbv_sttm_dates from bv_sttm_dates --FCUBS.sttm_dates@fcrptprd
      where (1=1)
      and 1= case when wsystemparams.system_type<>'TEST' and branch_code=wsystemparams.ho_branch_code then 1
               when wsystemparams.system_type='TEST' and branch_code=pbranch then 1
@@ -142,7 +142,7 @@ else --sunt pe adhoc
     pdate:=pdate-1;
   exception
     when no_data_found then
-      wmesaj:='Banking date not found in bv_sttm_dates!'; --fcbov.sttm_dates@fcrptprd!';
+      wmesaj:='Banking date not found in bv_sttm_dates!'; --FCUBS.sttm_dates@fcrptprd!';
       raise exceptie;
   end;
 end if;
@@ -260,7 +260,7 @@ if prun_type='batch' then
               from
               (
                 SELECT brn, acc, a.prod, a.ccy, a.brn_acc
-                FROM stg_ictb_acc_pr a , STG_DR_INTEREST_PROD b --FCBOV.ictb_acc_pr@fcrptprd
+                FROM stg_ictb_acc_pr a , STG_DR_INTEREST_PROD b --FCUBS.ictb_acc_pr@fcrptprd
                 where a.prod=b.prod
                 and b.ude_id='DR_INT_RATE'
               ) cont,
@@ -269,7 +269,7 @@ if prun_type='batch' then
                 , ude_dt, rate_dt, ude_variance from
                 (SELECT prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
                   , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-                  FROM  FCBOV.ICTB_UDEVALS@fcrptprd
+                  FROM  FCUBS.ICTB_UDEVALS@fcrptprd
                   where (1=1)
                   and ude_id= 'DR_INT_RATE' --IN ('DR_INT_RT_ADD_XS','DR_INT_RATE')
                   /*AND (1=case when NVL(RATE,0) <> 0  then 1
@@ -313,7 +313,7 @@ if prun_type='batch' then
       from
       (
         SELECT brn, acc, a.prod, a.ccy
-        FROM stg_ictb_acc_pr a --FCBOV.ictb_acc_pr@fcrptprd
+        FROM stg_ictb_acc_pr a --FCUBS.ictb_acc_pr@fcrptprd
              , STG_DR_INTEREST_PROD b
         where a.prod=b.prod
         and b.ude_id='DR_INT_RT_ADD_XS'
@@ -325,7 +325,7 @@ if prun_type='batch' then
         (
           SELECT prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
           , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-          FROM  FCBOV.ICTB_UDEVALS@fcrptprd
+          FROM  FCUBS.ICTB_UDEVALS@fcrptprd
           where (1=1)
           and ude_id= 'DR_INT_RT_ADD_XS' --IN ('DR_INT_RT_ADD_XS','DR_INT_RATE')
           AND (1=case when NVL(RATE,0) <> 0 then 1
@@ -367,7 +367,7 @@ if prun_type='batch' then
       from
       (
         SELECT brn, acc, a.prod, a.ccy, a.brn_acc
-        FROM stg_ictb_acc_pr a --FCBOV.ictb_acc_pr@fcrptprd
+        FROM stg_ictb_acc_pr a --FCUBS.ictb_acc_pr@fcrptprd
              , STG_DR_INTEREST_PROD b
         where a.prod=b.prod
         and b.ude_id='DR_INT_RT_ADD_XS'
@@ -379,7 +379,7 @@ if prun_type='batch' then
         (
           SELECT prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
           , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-          FROM  FCBOV.ICTB_UDEVALS@fcrptprd
+          FROM  FCUBS.ICTB_UDEVALS@fcrptprd
           where (1=1)
           and ude_id= 'DR_INT_RT_ADD_XS' --IN ('DR_INT_RT_ADD_XS','DR_INT_RATE')
           /*AND (1=case when NVL(RATE,0) <> 0 then 1
@@ -416,7 +416,7 @@ if prun_type='batch' then
     --adaugat 30.10.2020 pentru CPRD-2627 --daca gasesc aici, fac update, chiar daca e 0
     --totusi aici am vazut ca avem toate conturile, nu cred ca mai e nevoie de merge-urile de mai sus
     merge into bv_casa_account_set c
-    using( select t.cust_ac_no,t.debit_final_in, t.debit_int_excel from fcbov.BPTB_ORION_IC_RATES@fcrptprd t) baza
+    using( select t.cust_ac_no,t.debit_final_in, t.debit_int_excel from FCUBS.BPTB_ORION_IC_RATES@fcrptprd t) baza
     on (c.cust_ac_no=baza.cust_ac_no)
     when matched then update
       set c.dr_intrt_final=baza.debit_final_in
@@ -748,7 +748,7 @@ if prun_type='batch' then --pentru adhoc nu mai trebuie, insertul este facut la 
     line_code||line_serial,
     'carmen',
     sysdate
-  from fcbov.getm_facility@fcrptprd;
+  from FCUBS.getm_facility@fcrptprd;
   commit;
 end if;
 
@@ -760,8 +760,8 @@ if prun_type='batch' then --toate sunt setate de la ultimul eod
     from (
       select  b.branch_code, b.cust_ac_no,b.linked_ccy, a.limit_amount, a.line_currency, a.line_code_line_serial
       ,row_number() over (partition by b.branch_code, b.cust_ac_no order by a.liab_id ) rn
-      from stg_getm_facility  a --fcbov.getm_facility@fcrptprd
-           , fcbov.sttm_cust_account_linkages@fcrptprd b
+      from stg_getm_facility  a --FCUBS.getm_facility@fcrptprd
+           , FCUBS.sttm_cust_account_linkages@fcrptprd b
       where (1=1)
       and a.line_code_line_serial = b.linked_ref_no
       and a.record_stat='O'
@@ -1116,7 +1116,7 @@ end--bv_file_name
  end --as charge_flag
 ,b.trnno_from_last_stmt --adaugat 30.03.2022
 from bv_casa_account_set b
-left join fcbov.sttm_dates@fcrptprd d on b.branch_code=d.branch_code --il las, imi pune data bancara pt fiecare branch
+left join FCUBS.sttm_dates@fcrptprd d on b.branch_code=d.branch_code --il las, imi pune data bancara pt fiecare branch
 left join bv_charge_exceptions e on (e.account_class=b.account_class)
 left join split_by_branch  s1 on (s1.pr_valoare1_en = b.branch_code)
 left join split_by_address  s2 on (s2.pr_valoare1_en = b.address1)

@@ -26,8 +26,8 @@ pidproces:=bv_processes_sq.nextval;
 
 /*
 begin--iau min si max de data din tabelul de tranzactii
-  select min(trn_dt),max(trn_dt) into wmin_data,wmax_data from fcbov.acvw_all_ac_entries a
-  inner join fcbov.sttm_cust_account b on a.ac_no=b.cust_ac_no and a.ac_branch=b.branch_code;
+  select min(trn_dt),max(trn_dt) into wmin_data,wmax_data from FCUBS.acvw_all_ac_entries a
+  inner join FCUBS.sttm_cust_account b on a.ac_no=b.cust_ac_no and a.ac_branch=b.branch_code;
 exception
   when no_data_found then
   wmesaj:='Error, no_data_found select count(distinct trn_dt)!';
@@ -154,7 +154,7 @@ while (idata<=wmax_data) loop
     			   else ''
     		end
     		when bv_template_details.tmpldet_template_id=2 and dl.DRCR_IND='C'-- and-ul pentru CSIT-3637
-             then fcbov.ISTBS_CONTRACTIS.ORDERING_CUSTOMER2
+             then FCUBS.ISTBS_CONTRACTIS.ORDERING_CUSTOMER2
     		when bv_template_details.tmpldet_template_id=3 then cm.cpty_name
     		when bv_template_details.tmpldet_template_id=4 then substr(to_char(t.cr_card_no),1,4)
     			||case when length(substr(to_char(t.cr_card_no),5,8))>0 then ' **** **** ' end
@@ -266,27 +266,27 @@ while (idata<=wmax_data) loop
     ,dl.balance_upd --balance_upd --trebuie sa fie <>'T'
     ,dl.user_id
     ,rtl.product_code
-    FROM fcbov.acvw_all_ac_entries dl
-    inner join fcbov.sttm_cust_account s on(dl.ac_no=s.cust_ac_no and s.branch_code=dl.ac_branch)
-    Left join FCBOV.STTM_TRN_CODE  ON (STTM_TRN_CODE.TRN_CODE=dl.TRN_CODE)
-    Left join FCBOV.DETB_RTL_TELLER rtl ON (dl.TRN_REF_NO=rtl.TRN_REF_NO)
+    FROM FCUBS.acvw_all_ac_entries dl
+    inner join FCUBS.sttm_cust_account s on(dl.ac_no=s.cust_ac_no and s.branch_code=dl.ac_branch)
+    Left join FCUBS.STTM_TRN_CODE  ON (STTM_TRN_CODE.TRN_CODE=dl.TRN_CODE)
+    Left join FCUBS.DETB_RTL_TELLER rtl ON (dl.TRN_REF_NO=rtl.TRN_REF_NO)
     Left join (select * from (select c.*,row_number() over (partition by contract_ref_no order by event_seq_no desc) rn
-      from FCBOV.FTTBS_CONTRACT_MASTER  c) where rn=1
+      from FCUBS.FTTBS_CONTRACT_MASTER  c) where rn=1
       )FTTBS_CONTRACT_MASTER on (FTTBS_CONTRACT_MASTER.contract_ref_no=dl.TRN_REF_NO and dl.module='FT')
-    Left join fcbov.ICTMS_ACC ictm on (dl.ac_no=ictm.acc and dl.ac_branch=ictm.brn)
+    Left join FCUBS.ICTMS_ACC ictm on (dl.ac_no=ictm.acc and dl.ac_branch=ictm.brn)
     Left join (select * from (select c.*,row_number() over (partition by contract_ref_no order by version_no desc) rn
-      from FCBOV.ISTM_INSTR_TXN  c) where rn=1
+      from FCUBS.ISTM_INSTR_TXN  c) where rn=1
       )ISTM_INSTR_TXN on (ISTM_INSTR_TXN.contract_ref_no=dl.TRN_REF_NO)
-    Left join fcbov.PCTB_CONTRACT_MASTER cm ON (dl.TRN_REF_NO=cm.AC_ENTRY_REF_NO
+    Left join FCUBS.PCTB_CONTRACT_MASTER cm ON (dl.TRN_REF_NO=cm.AC_ENTRY_REF_NO
           and dl.ac_no=cm.cust_ac_no
           and dl.ac_branch =cm.cust_ac_brn
           and dl.fcy_amount=cm.fcy_amount)
-    Left join fcbov.CSTB_CC_PAYMENT_DTLS t ON (dl.TRN_REF_NO=t.trn_ref_no)
-    Left join fcbov.CATM_STOP_PAYMENTS c on(dl.TRN_REF_NO=c.trn_ref_no
+    Left join FCUBS.CSTB_CC_PAYMENT_DTLS t ON (dl.TRN_REF_NO=t.trn_ref_no)
+    Left join FCUBS.CATM_STOP_PAYMENTS c on(dl.TRN_REF_NO=c.trn_ref_no
           and dl.ac_no=c.account
           and dl.ac_branch =c.branch)
     Left join bv_template_details on (dl.TRN_CODE=bv_template_details.tmpldet_trn_code and bv_template_details.tmpldet_status='1')
-    Left join fcbov.ISTBS_CONTRACTIS on(ISTBS_CONTRACTIS.contract_ref_no=dl.TRN_REF_NO
+    Left join FCUBS.ISTBS_CONTRACTIS on(ISTBS_CONTRACTIS.contract_ref_no=dl.TRN_REF_NO
               and ISTBS_CONTRACTIS.event_seq_no=dl.event_sr_no
               and ISTBS_CONTRACTIS.account=dl.ac_no
               and ISTBS_CONTRACTIS.amount_tag=dl.amount_tag)
@@ -319,7 +319,7 @@ while (idata<=wmax_data) loop
     merge into STG_TRN_DAILY_LOG trn
     USING(
     select cust_ac_no, ac_desc
-    from fcbov.sttms_cust_account )baza
+    from FCUBS.sttms_cust_account )baza
     ON (trn.trn_code='AAT' and trn.other_account=baza.cust_ac_no)
     when matched then update
     set
@@ -341,10 +341,10 @@ while (idata<=wmax_data) loop
     from
     (
     select branch_code, cust_ac_no, joint_holder_code, joint_holder_description
-    from fcbov.sttm_ac_linked_entities a) stanga,
+    from FCUBS.sttm_ac_linked_entities a) stanga,
     (
     select branch_code, cust_ac_no, joint_holder_code, joint_holder_description
-    from fcbov.sttm_ac_linked_entities a) dreapta
+    from FCUBS.sttm_ac_linked_entities a) dreapta
     where stanga.cust_ac_no <> dreapta.cust_ac_no
     and stanga.joint_holder_code=dreapta.joint_holder_code
     )baza
@@ -429,7 +429,7 @@ cust.full_name  ,type_field
                  select a.cust_ac_no cust_ac_no,a.xref xref,a.trn_date trn_date,
                  a.num_field_name field_name,to_char(a.num_field_val) field_val,
                  b.template_name template_name,c.field_position field_position,'Num' type_field
-                 from fcbov.sttm_template_num_rt_ee_cu a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_NUM_EE_CU c
+                 from FCUBS.sttm_template_num_rt_ee_cu a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_NUM_EE_CU c
                  where a.cust_ac_no=b.cust_ac_no
                  and b.template_name=c.template_name
                  and a.num_field_name=c.field_name
@@ -437,7 +437,7 @@ cust.full_name  ,type_field
                  select a.cust_ac_no cust_ac_no,a.xref xref,a.trn_date trn_date,
                  a.text_field_name field_name,a.text_field_val field_val,
                  b.template_name template_name,c.field_position field_position,'Text' type_field
-                 from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_text_EE_CU c
+                 from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_text_EE_CU c
                  where a.cust_ac_no=b.cust_ac_no
                  and b.template_name=c.template_name
                  and a.text_field_name=c.field_name
@@ -450,14 +450,14 @@ cust.full_name  ,type_field
                  b.template_name template_name,
                  c.field_position field_position,
                  'Date' type_field
-                 from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a, fcbov.sttm_cust_account_custom b,
-                  fcbov.STTM_TEMPLATE_date_EE_CU c
+                 from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a, FCUBS.sttm_cust_account_custom b,
+                  FCUBS.STTM_TEMPLATE_date_EE_CU c
                  where a.cust_ac_no=b.cust_ac_no
                  and b.template_name=c.template_name
                  and a.date_field_name=c.field_name
                  ) p1,
-                 fcbov.detb_rtl_teller casa,fcbov.sttm_customer cust,
-                 fcbov.sttm_cust_account custacc/*,fcbov.sttm_dates dates*/
+                 FCUBS.detb_rtl_teller casa,FCUBS.sttm_customer cust,
+                 FCUBS.sttm_cust_account custacc/*,FCUBS.sttm_dates dates*/
                  ,stg_trn_daily_log e --bv_all_ac_entries e
        where e.trn_dt=wbank_date--to_date('24.12.2019','dd.mm.yyyy')--wproces.pr_bank_date
        and p1.xref=casa.xref
@@ -491,32 +491,32 @@ from
                     c.field_position field_position,
                     'Text' type_field
                  from (select * from (select t.*,row_number() over(partition by cust_ac_no,text_field_name order by event_seq_no desc) rn
-                 from fcbov.SITB_TEMPLATE_TEXT_EE_CU t) where rn=1) a,
-                 fcbov.sttm_cust_account_custom b ,
-                 fcbov.STTM_TEMPLATE_text_EE_CU c
+                 from FCUBS.SITB_TEMPLATE_TEXT_EE_CU t) where rn=1) a,
+                 FCUBS.sttm_cust_account_custom b ,
+                 FCUBS.STTM_TEMPLATE_text_EE_CU c
                       where a.cust_ac_no=b.cust_ac_no
                       and b.template_name=c.template_name
                       and a.text_field_name=c.field_name
                       union all
                       select a.cust_ac_no cust_ac_no,a.contract_ref_no xref,a.num_field_name field_name,
                       to_char(a.num_field_val) field_val,b.template_name template_name,c.field_position field_position,'Num' type_field
-                      from fcbov.SITB_TEMPLATE_NUM_EE_CU a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_NUM_EE_CU c
+                      from FCUBS.SITB_TEMPLATE_NUM_EE_CU a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_NUM_EE_CU c
                       where a.cust_ac_no=b.cust_ac_no
                       and b.template_name=c.template_name
                       and a.num_field_name=c.field_name
-                      and a.event_seq_no=(select max(event_seq_no) from fcbov.SITB_TEMPLATE_NUM_EE_CU where a.cust_ac_no=cust_ac_no and a.num_field_name=num_field_name)
+                      and a.event_seq_no=(select max(event_seq_no) from FCUBS.SITB_TEMPLATE_NUM_EE_CU where a.cust_ac_no=cust_ac_no and a.num_field_name=num_field_name)
                       union all
                       select a.cust_ac_no cust_ac_no,a.contract_ref_no xref,a.date_field_name field_name,
                       to_char(a.date_field_val,'dd/mm/yyyy') field_val,b.template_name template_name,c.field_position field_position,'Date' type_field
-                      from fcbov.SITB_TEMPLATE_DATE_EE_CU a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_DATE_EE_CU c
+                      from FCUBS.SITB_TEMPLATE_DATE_EE_CU a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_DATE_EE_CU c
                       where a.cust_ac_no=b.cust_ac_no
                       and b.template_name=c.template_name
                       and a.date_field_name=c.field_name
                       and a.event_seq_no=(select max(event_seq_no)
-                      from fcbov.SITB_TEMPLATE_DATE_EE_CU where a.cust_ac_no=cust_ac_no and a.date_field_name=date_field_name)
+                      from FCUBS.SITB_TEMPLATE_DATE_EE_CU where a.cust_ac_no=cust_ac_no and a.date_field_name=date_field_name)
  ) p2,
-                      fcbov.sttm_customer cl,
-                      fcbov.sttm_cust_account acc,
+                      FCUBS.sttm_customer cl,
+                      FCUBS.sttm_cust_account acc,
                       --bv_all_ac_entries
                       --bv_all_ac_entries
                       stg_trn_daily_log dlog
@@ -590,7 +590,7 @@ from
         b.template_name template_name,
         c.field_position field_position,
         'Num' type_field
-        from fcbov.sttm_template_num_rt_ee_cu a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_NUM_EE_CU c
+        from FCUBS.sttm_template_num_rt_ee_cu a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_NUM_EE_CU c
         where a.cust_ac_no=b.cust_ac_no
         and b.template_name=c.template_name
         and a.num_field_name=c.field_name
@@ -605,7 +605,7 @@ from
         b.template_name template_name,
         c.field_position field_position,
         'Text' type_field
-        from fcbov.STTM_TEMPLATE_TEXT_RT_EE_CU a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_text_EE_CU c
+        from FCUBS.STTM_TEMPLATE_TEXT_RT_EE_CU a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_text_EE_CU c
         where a.cust_ac_no=b.cust_ac_no
         and b.template_name=c.template_name
         and a.text_field_name=c.field_name
@@ -620,16 +620,16 @@ from
         b.template_name template_name,
         c.field_position field_position,
         'Date' type_field
-        from fcbov.STTM_TEMPLATE_DATE_RT_EE_CU a, fcbov.sttm_cust_account_custom b, fcbov.STTM_TEMPLATE_date_EE_CU c
+        from FCUBS.STTM_TEMPLATE_DATE_RT_EE_CU a, FCUBS.sttm_cust_account_custom b, FCUBS.STTM_TEMPLATE_date_EE_CU c
         where a.cust_ac_no=b.cust_ac_no
         and b.template_name=c.template_name
         and a.date_field_name=c.field_name
 
     ) p1
-      ,fcbov.detb_rtl_teller@fcrptprd a
-      ,fcbov.sttm_cust_account@fcrptprd c
-      ,fcbov.sttm_dates@fcrptprd d  -- aici este bine, ca vrem ziua bancara precedenta
-      ,fcbov.ACTB_DAILY_LOG@fcrptprd e --fcbov.ACTB_DAILY_LOG
+      ,FCUBS.detb_rtl_teller@fcrptprd a
+      ,FCUBS.sttm_cust_account@fcrptprd c
+      ,FCUBS.sttm_dates@fcrptprd d  -- aici este bine, ca vrem ziua bancara precedenta
+      ,FCUBS.ACTB_DAILY_LOG@fcrptprd e --FCUBS.ACTB_DAILY_LOG
     where p1.xref=a.xref
     and a.record_stat='A'
     AND a.auth_stat='A'
@@ -668,14 +668,14 @@ from
       b.template_name template_name,
       c.field_position field_position,
       'Text' type_field
-      from fcbov.SITB_TEMPLATE_TEXT_EE_CU@fcrptprd a
-      , fcbov.sttm_cust_account_custom@fcrptprd b
-      , fcbov.STTM_TEMPLATE_text_EE_CU@fcrptprd c
+      from FCUBS.SITB_TEMPLATE_TEXT_EE_CU@fcrptprd a
+      , FCUBS.sttm_cust_account_custom@fcrptprd b
+      , FCUBS.STTM_TEMPLATE_text_EE_CU@fcrptprd c
       where a.cust_ac_no=b.cust_ac_no
       and b.template_name=c.template_name
       and a.text_field_name=c.field_name
       and a.event_seq_no=(select max(event_seq_no)
-      from fcbov.SITB_TEMPLATE_TEXT_EE_CU@fcrptprd where a.cust_ac_no=cust_ac_no and a.text_field_name=text_field_name)
+      from FCUBS.SITB_TEMPLATE_TEXT_EE_CU@fcrptprd where a.cust_ac_no=cust_ac_no and a.text_field_name=text_field_name)
 
       union all
 
@@ -686,14 +686,14 @@ from
       b.template_name template_name,
       c.field_position field_position,
       'Num' type_field
-      from fcbov.SITB_TEMPLATE_NUM_EE_CU@fcrptprd a
-      , fcbov.sttm_cust_account_custom@fcrptprd b
-      , fcbov.STTM_TEMPLATE_NUM_EE_CU@fcrptprd c
+      from FCUBS.SITB_TEMPLATE_NUM_EE_CU@fcrptprd a
+      , FCUBS.sttm_cust_account_custom@fcrptprd b
+      , FCUBS.STTM_TEMPLATE_NUM_EE_CU@fcrptprd c
       where a.cust_ac_no=b.cust_ac_no
       and b.template_name=c.template_name
       and a.num_field_name=c.field_name
       and a.event_seq_no=(select max(event_seq_no)
-      from fcbov.SITB_TEMPLATE_NUM_EE_CU@fcrptprd where a.cust_ac_no=cust_ac_no and a.num_field_name=num_field_name)
+      from FCUBS.SITB_TEMPLATE_NUM_EE_CU@fcrptprd where a.cust_ac_no=cust_ac_no and a.num_field_name=num_field_name)
 
       union all
 
@@ -704,17 +704,17 @@ from
       b.template_name template_name,
       c.field_position field_position,
       'Date' type_field
-      from fcbov.SITB_TEMPLATE_DATE_EE_CU@fcrptprd a
-      , fcbov.sttm_cust_account_custom@fcrptprd b
-      , fcbov.STTM_TEMPLATE_DATE_EE_CU@fcrptprd c
+      from FCUBS.SITB_TEMPLATE_DATE_EE_CU@fcrptprd a
+      , FCUBS.sttm_cust_account_custom@fcrptprd b
+      , FCUBS.STTM_TEMPLATE_DATE_EE_CU@fcrptprd c
       where a.cust_ac_no=b.cust_ac_no
       and b.template_name=c.template_name
       and a.date_field_name=c.field_name
-      and a.event_seq_no=(select max(event_seq_no) from fcbov.SITB_TEMPLATE_DATE_EE_CU where a.cust_ac_no=cust_ac_no and a.date_field_name=date_field_name)
+      and a.event_seq_no=(select max(event_seq_no) from FCUBS.SITB_TEMPLATE_DATE_EE_CU where a.cust_ac_no=cust_ac_no and a.date_field_name=date_field_name)
 
     ) p2
-     ,fcbov.sttm_cust_account@fcrptprd c
-     ,fcbov.actb_daily_log@fcrptprd d --fcbov.actb_daily_log
+     ,FCUBS.sttm_cust_account@fcrptprd c
+     ,FCUBS.actb_daily_log@fcrptprd d --FCUBS.actb_daily_log
     where p2.xref=d.trn_ref_no
     and p2.cust_ac_no=d.ac_no
     and p2.cust_ac_no=c.cust_ac_no

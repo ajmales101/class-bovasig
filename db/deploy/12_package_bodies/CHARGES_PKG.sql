@@ -21,7 +21,7 @@ wvaloare_comision_eur bv_stmt_charges.chg_amount%type;
 wccy_comision_eur varchar2(3);
 wrata number(24,12);
 
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
 who_branch_code varchar2(3);
 
 wamount_account number(24,12);
@@ -36,8 +36,8 @@ wvalute2 v_arrc:=v_arrc();
 wcursuri v_cursuri:=v_cursuri();
 
 
-cursor ccursuri is select * from fcbov.cytm_rates a where a.rate_type='STANDARD' and a.branch_code='300';
-wcurs fcbov.cytm_rates%rowtype;
+cursor ccursuri is select * from FCUBS.cytm_rates a where a.rate_type='STANDARD' and a.branch_code='300';
+wcurs FCUBS.cytm_rates%rowtype;
 
 
 cursor cstmt_charges is select * from bv_stmt_charges where chg_status='U';
@@ -50,7 +50,7 @@ if pidproces is null then
 end if;
 
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -64,7 +64,7 @@ end if;
 
 
 begin
-  select ho_branch_code into who_branch_code from bovsecurity.bv_system_parameters where type='FCUBE';
+  select ho_branch_code into who_branch_code from BOVASIG.bv_system_parameters where type='FCUBE';
 exception
   when no_data_found then
   wmesaj:='No data found - head office branch code!';
@@ -72,10 +72,10 @@ exception
 end;
 
 begin
-  select today,prev_working_day into wdate,wprev_working_day from fcbov.sttm_dates where branch_code=who_branch_code; --301; --fcbov.sttm_dates@fcrptprd
+  select today,prev_working_day into wdate,wprev_working_day from FCUBS.sttm_dates where branch_code=who_branch_code; --301; --FCUBS.sttm_dates@fcrptprd
 exception
   when no_data_found then
-    wmesaj:='Banking date not found in fcbov.sttm_dates!';
+    wmesaj:='Banking date not found in FCUBS.sttm_dates!';
     raise exceptie;
 end;
 wdate:=wdate-1; --sa fie aceeasi data bancara ca la celelalte procese

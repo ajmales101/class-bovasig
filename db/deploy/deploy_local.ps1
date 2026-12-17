@@ -16,8 +16,12 @@
 param(
     [string]$ConnectString = "localhost:1521/FREEPDB1",
     [string]$BovasigUser   = "BOVASIG",
-    [string]$BovasigPass   = "bovasig123",
+    [string]$BovasigPass        = "bovasig123",
+    [string]$FcubsSchema        = "FCUBS",
+    [string]$BovsecuritySchema  = "BOVASIG",
     [switch]$RunDbaSetup,
+    [switch]$RunFcubsGrants,
+    [switch]$RunBovsecurityGrants,
     [string]$DbaUser       = "SYS",
     [string]$DbaPass       = "",
     [switch]$DbaNotSysdba,
@@ -54,7 +58,7 @@ Write-Host "====================================================================
 
 Push-Location $DeployDir
 try {
-    if ($RunDbaSetup) {
+    if ($RunDbaSetup -or $RunFcubsGrants -or $RunBovsecurityGrants) {
         if ([string]::IsNullOrWhiteSpace($DbaPass)) {
             $sec = Read-Host "Enter password for DBA user $DbaUser" -AsSecureString
             $DbaPass = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
@@ -67,26 +71,62 @@ try {
             "$DbaUser/$DbaPass@$ConnectString AS SYSDBA"
         }
 
-        Write-Host "`n[Step 0] Running DBA setup (tablespace BOVASIG, user $BovasigUser, grants, GLOBAL_NAMES=FALSE)..." -ForegroundColor Yellow
-        $dbaInput = @"
+        if ($RunDbaSetup) {
+            Write-Host "`n[Step 0a] Running DBA setup (tablespace BOVASIG, user $BovasigUser, grants, GLOBAL_NAMES=FALSE)..." -ForegroundColor Yellow
+            $dbaInput = @"
 SET DEFINE ON
 DEFINE BOVASIG_USER = '$BovasigUser'
 DEFINE BOVASIG_PASS = '$BovasigPass'
+DEFINE FCUBS_SCHEMA = '$FcubsSchema'
+DEFINE BOVSECURITY_SCHEMA = '$BovsecuritySchema'
 DEFINE LOCAL_CONNECT_STRING = '$ConnectString'
 @_dba_setup_core.sql
 EXIT
 "@
-        $dbaInput | & $ClientTool -S $dbaConn | Tee-Object -FilePath $LogFile -Append
-        if ($LASTEXITCODE -ne 0) {
-            throw "DBA setup failed with exit code $LASTEXITCODE. See $LogFile"
+            $dbaInput | & $ClientTool -S $dbaConn | Tee-Object -FilePath $LogFile -Append
+            if ($LASTEXITCODE -ne 0) {
+                throw "DBA setup failed with exit code $LASTEXITCODE. See $LogFile"
+            }
+        }
+
+        if ($RunDbaSetup -or $RunFcubsGrants) {
+            Write-Host "`n[Step 0b] Granting $FcubsSchema objects (107 referenced objects) to $BovasigUser..." -ForegroundColor Yellow
+            $grantInput = @"
+SET DEFINE ON
+DEFINE BOVASIG_USER = '$BovasigUser'
+DEFINE FCUBS_SCHEMA = '$FcubsSchema'
+@_fcubs_grants_core.sql
+EXIT
+"@
+            $grantInput | & $ClientTool -S $dbaConn | Tee-Object -FilePath $LogFile -Append
+            if ($LASTEXITCODE -ne 0) {
+                Write-Warning "FCUBS grants step exited with code $LASTEXITCODE. Review $LogFile."
+            }
+        }
+
+        if ($RunDbaSetup -or $RunBovsecurityGrants) {
+            Write-Host "`n[Step 0c] Granting $BovsecuritySchema objects (6 security tables, if separate schema) to $BovasigUser..." -ForegroundColor Yellow
+            $secGrantInput = @"
+SET DEFINE ON
+DEFINE BOVASIG_USER = '$BovasigUser'
+DEFINE BOVSECURITY_SCHEMA = '$BovsecuritySchema'
+@_bovsecurity_grants_core.sql
+EXIT
+"@
+            $secGrantInput | & $ClientTool -S $dbaConn | Tee-Object -FilePath $LogFile -Append
+            if ($LASTEXITCODE -ne 0) {
+                Write-Warning "BOVSECURITY grants step exited with code $LASTEXITCODE. Review $LogFile."
+            }
         }
     }
 
-    Write-Host "`n[Step 1-13] Deploying loopback DB links and all BOVASIG units as $BovasigUser..." -ForegroundColor Yellow
+    Write-Host "`n[Step 1-14] Deploying loopback DB links, BOVASIG units, and BV_PARAMETRII seed as $BovasigUser..." -ForegroundColor Yellow
     $deployInput = @"
 SET DEFINE ON
 DEFINE BOVASIG_USER = '$BovasigUser'
 DEFINE BOVASIG_PASS = '$BovasigPass'
+DEFINE FCUBS_SCHEMA = '$FcubsSchema'
+DEFINE BOVSECURITY_SCHEMA = '$BovsecuritySchema'
 DEFINE LOCAL_CONNECT_STRING = '$ConnectString'
 @_deploy_core.sql
 EXIT

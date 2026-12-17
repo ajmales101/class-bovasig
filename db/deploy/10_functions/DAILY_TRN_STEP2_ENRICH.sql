@@ -9,8 +9,8 @@ wmesaj varchar2(4000);
 exceptie exception;
 
 --sqlstmt varchar2(4000);
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
-wsttm_dates fcbov.sttm_dates%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
+wsttm_dates FCUBS.sttm_dates%rowtype;
 --wcnt number;
 
 begin
@@ -23,7 +23,7 @@ end if;
 
 --verific parametrii de sistem
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';

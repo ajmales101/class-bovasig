@@ -8,13 +8,13 @@ AS
     --seteaza variabile din contextul my_ctx locale doar in sesiunea curenta
     --trebuie sa ruleze inainte de select din view
 
-    FUNCTION set_trn_attr_ctx (pac_no   IN fcbov.actb_daily_log.ac_no%TYPE,
+    FUNCTION set_trn_attr_ctx (pac_no   IN FCUBS.actb_daily_log.ac_no%TYPE,
                                pdata       DATE)
         RETURN VARCHAR2
     IS
-        wcust_no       fcbov.sttm_cust_account.cust_no%TYPE;
-        wdata_mig      bovsecurity.bv_system_parameters.fcc_start_date%TYPE;
-        wdatabancara   fcbov.sttm_dates.today%TYPE;
+        wcust_no       FCUBS.sttm_cust_account.cust_no%TYPE;
+        wdata_mig      BOVASIG.bv_system_parameters.fcc_start_date%TYPE;
+        wdatabancara   FCUBS.sttm_dates.today%TYPE;
 
         exceptie       EXCEPTION;
         wmesaj         VARCHAR2 (4000);
@@ -24,7 +24,7 @@ AS
         BEGIN
             SELECT cust_no
               INTO wcust_no
-              FROM fcbov.sttm_cust_account
+              FROM FCUBS.sttm_cust_account
              WHERE cust_ac_no = pac_no AND ROWNUM = 1;
         EXCEPTION
             WHEN NO_DATA_FOUND
@@ -39,7 +39,7 @@ AS
         BEGIN
             SELECT fcc_start_date
               INTO wdata_mig
-              FROM bovsecurity.bv_system_parameters
+              FROM BOVASIG.bv_system_parameters
              WHERE ROWNUM = 1;
         EXCEPTION
             WHEN NO_DATA_FOUND
@@ -52,7 +52,7 @@ AS
         BEGIN
             SELECT t.today
               INTO wdatabancara
-              FROM fcbov.sttm_dates t
+              FROM FCUBS.sttm_dates t
              WHERE t.branch_code = '301' AND ROWNUM = 1;
         EXCEPTION
             WHEN NO_DATA_FOUND
@@ -114,7 +114,7 @@ AS
 --------------------------------------------------------------------------------------------------------------
 
     FUNCTION select_view_det_trn_as_tbl (
-        pac_no   IN fcbov.actb_daily_log.ac_no%TYPE,
+        pac_no   IN FCUBS.actb_daily_log.ac_no%TYPE,
         pdata       DATE)
         RETURN osb_view_rec_set
         pipelined
@@ -154,7 +154,7 @@ AS
 ----------------------------------------------------------------------------------------------------------------------
 --a
  FUNCTION select_view_det_trn_ref_cur (
-        pac_no   IN fcbov.actb_daily_log.ac_no%TYPE,
+        pac_no   IN FCUBS.actb_daily_log.ac_no%TYPE,
         pdata       DATE)
         RETURN ref_cursor
     IS
@@ -343,7 +343,7 @@ AS
 --------------------------------------------------------------------------------------------------------------
     --return ref cursor
     FUNCTION select_view_det_trn (
-        pac_no   IN fcbov.actb_daily_log.ac_no%TYPE,
+        pac_no   IN FCUBS.actb_daily_log.ac_no%TYPE,
         pdata       DATE)
         RETURN ref_cursor
     IS
@@ -486,7 +486,7 @@ AS
                    t.save_timestamp as SAVE_TIMESTAMP,
                    t.auth_timestamp as AUTH_TIMESTAMP
               FROM bv_all_ac_entries t
-              --LEFT JOIN fcbov.actb_history b ON (t.ac_entry_sr_no=b.ac_entry_sr_no) --comentat 10.04.2020 -- am adaugat coloanele save_timestamp si auth_timestamp pe bv_all_ac_entries
+              --LEFT JOIN FCUBS.actb_history b ON (t.ac_entry_sr_no=b.ac_entry_sr_no) --comentat 10.04.2020 -- am adaugat coloanele save_timestamp si auth_timestamp pe bv_all_ac_entries
              WHERE t.ac_no = pac_no AND (pdata IS NULL OR (t.trn_dt >= pdata));
         RETURN listacl;
     EXCEPTION

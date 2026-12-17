@@ -39,6 +39,8 @@ export BOVASIG_DB_URL="jdbc:oracle:thin:@//<host>:1521/<service>"
 export BOVASIG_DB_USER="BOVASIG"
 export BOVASIG_DB_PASSWORD="<password>"
 export BOVASIG_ENV="GSIT"
+export BOVASIG_FCUBS_SCHEMA="FCUBS"
+export BOVASIG_BOVSECURITY_SCHEMA="BOVASIG"
 export BOVASIG_JAR="/u01/app/bovasig_home/CLASE/class-bovasig.jar"
 export BOVASIG_WORK_DIR="/u01/app/bovasig_home/CLASE"
 

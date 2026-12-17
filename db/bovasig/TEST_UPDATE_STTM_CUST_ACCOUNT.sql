@@ -12,17 +12,17 @@ pdate date;
   begin
 
   begin
-    select today into pdate from fcbov.sttm_dates where branch_code=301;
+    select today into pdate from FCUBS.sttm_dates where branch_code=301;
   exception
   when no_data_found then
-    wmesaj:='Banking date not found in fcbov.sttm_dates!';
+    wmesaj:='Banking date not found in FCUBS.sttm_dates!';
     raise exceptie;
   end;
 
 
-  fcbov.global.pr_init(pbranch,'SYSTEM');
+  FCUBS.global.pr_init(pbranch,'SYSTEM');
 
-  update fcbov.STTM_CUST_ACCOUNT
+  update FCUBS.STTM_CUST_ACCOUNT
   set last_statement_no=pstmt_no,
   last_generation_date=pdate
   where cust_ac_no=pcont;

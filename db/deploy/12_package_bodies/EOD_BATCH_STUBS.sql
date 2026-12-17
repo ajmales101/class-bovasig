@@ -36,14 +36,14 @@
   PROCEDURE p_date_rollover IS
     wbanking_date DATE; wnext_working_day DATE; wprevbanking_date DATE; who_branch_code VARCHAR2(3);
   BEGIN
-    SELECT ho_branch_code INTO who_branch_code FROM bovsecurity.bv_system_parameters WHERE type = 'FCUBE';
+    SELECT ho_branch_code INTO who_branch_code FROM BOVASIG.bv_system_parameters WHERE type = 'FCUBE';
     
     SELECT f.today, f.next_working_day, f.PREV_WORKING_DAY
     INTO wbanking_date, wnext_working_day, wprevbanking_date
-    FROM fcbov.sttm_dates f WHERE f.branch_code = who_branch_code;
+    FROM FCUBS.sttm_dates f WHERE f.branch_code = who_branch_code;
 
-    INSERT INTO fcbov.bov_handoff_readiness (system_name, system_date, ready, created_date) VALUES ('BOVASIG_DAILY_TRN_END', wprevbanking_date, 'Y', sysdate);
-    INSERT INTO fcbov.bov_handoff_readiness (system_name, system_date, ready, created_date) VALUES ('BOVASIG', wprevbanking_date, 'Y', sysdate);
+    INSERT INTO FCUBS.bov_handoff_readiness (system_name, system_date, ready, created_date) VALUES ('BOVASIG_DAILY_TRN_END', wprevbanking_date, 'Y', sysdate);
+    INSERT INTO FCUBS.bov_handoff_readiness (system_name, system_date, ready, created_date) VALUES ('BOVASIG', wprevbanking_date, 'Y', sysdate);
     
     INSERT INTO bv_sttm_dates_hist (branch_code, today, prev_working_day, next_working_day, record_stat, auth_stat, mod_no, maker_id, maker_dt_stamp, checker_id, checker_dt_stamp, once_auth, created_by, date_created)
     SELECT branch_code, today, prev_working_day, next_working_day, record_stat, auth_stat, mod_no, maker_id, maker_dt_stamp, checker_id, checker_dt_stamp, once_auth, created_by, sysdate FROM bv_sttm_dates;

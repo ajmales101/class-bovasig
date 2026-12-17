@@ -31,7 +31,7 @@ end if;
 
 
 begin
-select to_char(today,'dd/mm/yyyy') into wdataactiv from fcbov.sttm_dates where branch_code='300';
+select to_char(today,'dd/mm/yyyy') into wdataactiv from FCUBS.sttm_dates where branch_code='300';
 exception 
 when no_data_found then
 wmesaj:=eroare('lipsadataactiva',plang);
@@ -196,7 +196,7 @@ wmesaj varchar2(4000);
 begin
 
 begin
-select a.mesaj into wmesaj from bovsecurity.h_erori a
+select a.mesaj into wmesaj from BOVASIG.h_erori a
  where a.cod_eroare=pcoderoare and a.limba=plang;
 exception
  when no_data_found then 
@@ -451,7 +451,7 @@ loop
       wcont:=null;
       wcust_no:=null;
     begin
-    select a.cust_ac_no,b.full_name  into wcont,wacc.ac_cust_name from FCBOV.sttm_cust_account a inner join FCBOV.sttm_customer b on b.customer_no=a.cust_no 
+    select a.cust_ac_no,b.full_name  into wcont,wacc.ac_cust_name from FCUBS.sttm_cust_account a inner join FCUBS.sttm_customer b on b.customer_no=a.cust_no 
     where a.cust_ac_no = wacc.ac_account;
     wacc.ac_message:='OK';
     exception
@@ -538,7 +538,7 @@ widraportare number;
 begin
 
 begin
-select to_char(today,'dd/mm/yyyy') into wdataactiv from fcbov.sttm_dates where branch_code='300';
+select to_char(today,'dd/mm/yyyy') into wdataactiv from FCUBS.sttm_dates where branch_code='300';
 exception 
 when no_data_found then
 wmesaj:=eroare('lipsadataactiva',plang);
@@ -622,7 +622,7 @@ widraportare number;
 begin
 
 begin
-select to_char(today,'dd/mm/yyyy') into wdataactiv from fcbov.sttm_dates where branch_code='300';
+select to_char(today,'dd/mm/yyyy') into wdataactiv from FCUBS.sttm_dates where branch_code='300';
 exception 
 when no_data_found then
 wmesaj:=eroare('lipsadataactiva',plang);
@@ -1014,7 +1014,7 @@ loop
          
       --### WRONG ACCOUNT NUMBER
       begin
-      select a.cust_ac_no  into wcont from fcbov.sttm_cust_account a
+      select a.cust_ac_no  into wcont from FCUBS.sttm_cust_account a
       where a.cust_ac_no = wcorona_detalii.account_number;
       exception
       when no_data_found then
@@ -1407,7 +1407,7 @@ loop
       
          
       --### WRONG Account class (TODO) ( DE NECOMENTANT )
-     /* Select count(account_class) into wcount from fcbov.sttm_account_class 
+     /* Select count(account_class) into wcount from FCUBS.sttm_account_class 
       where account_class=wacc_class_param_detalii.account_class;
       
       if wcount=0 then
@@ -1415,7 +1415,7 @@ loop
         nrerrors:=nrerrors+1;
       end if;* /
      begin
-        select account_class into waccount_class from fcbov.sttm_account_class
+        select account_class into waccount_class from FCUBS.sttm_account_class
         where account_class=wacc_class_param_detalii.account_class;
         exception
           when no_data_found then
@@ -1429,7 +1429,7 @@ loop
       
       
       /*begin
-      select a.cust_ac_no  into wcont from fcbov.sttm_cust_account a
+      select a.cust_ac_no  into wcont from FCUBS.sttm_cust_account a
       where a.cust_ac_no = wcorona_detalii.account_number;
       exception
       when no_data_found then
@@ -1652,7 +1652,7 @@ end if;
 
 
 begin
-select to_char(today,'dd/mm/yyyy') into wdataactiv from fcbov.sttm_dates where branch_code='300';
+select to_char(today,'dd/mm/yyyy') into wdataactiv from FCUBS.sttm_dates where branch_code='300';
 exception 
 when no_data_found then
 wmesaj:=eroare('lipsadataactiva',plang);
@@ -1852,7 +1852,7 @@ OPEN listacl FOR select * from(
       tmpldet_start_date,tmpldet_end_date,b.tmpl_id
       FROM (BV_TEMPLATE_DETAILS a 
       INNER JOIN BV_TEMPLATES b ON a.tmpldet_template_id=b.tmpl_id) 
-      LEFT JOIN fcbov.sttm_trn_code c ON c.trn_code=a.tmpldet_trn_code
+      LEFT JOIN FCUBS.sttm_trn_code c ON c.trn_code=a.tmpldet_trn_code
        WHERE(1=1)
        and (pdata IS NULL OR tmpldet_start_date=to_date(pdata,'dd/mm/yyyy'))
        and (ptrn_code is NULL or tmpldet_trn_code=ptrn_code)
@@ -1947,7 +1947,7 @@ widraportare number;
 begin
 
 begin
-select to_char(today,'dd/mm/yyyy') into wdataactiv from fcbov.sttm_dates where branch_code='300';
+select to_char(today,'dd/mm/yyyy') into wdataactiv from FCUBS.sttm_dates where branch_code='300';
 exception 
 when no_data_found then
 wmesaj:=eroare('lipsadataactiva',plang);
@@ -2164,7 +2164,7 @@ begin
       --SE FAC VERIFICARI
       update BV_STMT_UTILITY_FILE_DET   t
       set t.MESAJ=
-      case when  EXISTS (SELECT 1 FROM FCBOV.STTM_CUST_ACCOUNT f where f.cust_ac_no=t.ACCOUNT_NUMBER )
+      case when  EXISTS (SELECT 1 FROM FCUBS.STTM_CUST_ACCOUNT f where f.cust_ac_no=t.ACCOUNT_NUMBER )
           then 'OK' else 'Invalid ACCOUNT' end
       where t.fis_id=pidfis;
       commit;

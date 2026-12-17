@@ -10,7 +10,7 @@ case when trnd.user_id='SYSTEM' then '0-No Update'
      when tipcont.ac_or_gl='G' and substr(ac_no,1,1)='9' then decode(DRCR_IND,'D','5-Off Balance Sheet (Dr)','6-Off Balance Sheet (Cr)')
      when cash.trn_ref_no is not null and f.cash_gl_posting_alwd ='Y' then
                           case when event in (select distinct event_code
-                             from fcbov.cstb_event
+                             from FCUBS.cstb_event
                              where upper(event_descr) like '%REVERSAL%')
                           then decode(DRCR_IND,'D','7-Cash Reversal (Dr)','8-Cash Reversal (Cr)')
                           else decode(DRCR_IND,'D','1-Cash(Dr)','2-Cash(Cr)') end --cash
@@ -27,7 +27,7 @@ null,trnd."IC_BAL_INCLUSION",trnd."AML_EXCEPTION",trnd."ORIG_PNL_GL",trnd."STMT_
 trnd."CLAIM_AMOUNT",trnd."SAVE_TIMESTAMP",trnd."AUTH_TIMESTAMP",trnd."GRP_REF_NO",trnd."PRODUCT_PROCESSOR",trnd."RELATED_AC_ENTRY_SR_NO",null, null,
 null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null
 from bovasig.stg_actb_daily_log trnd
-left join fcbov.sttb_account tipcont on (trnd.ac_no=tipcont.ac_gl_no)
-Left join FCBOV.DETB_RTL_TELLER cash ON (trnd.TRN_REF_NO=cash.TRN_REF_NO)
-Left join fcbov.detm_rt_preferences f on( cash.product_code=f.product_code)
+left join FCUBS.sttb_account tipcont on (trnd.ac_no=tipcont.ac_gl_no)
+Left join FCUBS.DETB_RTL_TELLER cash ON (trnd.TRN_REF_NO=cash.TRN_REF_NO)
+Left join FCUBS.detm_rt_preferences f on( cash.product_code=f.product_code)
 where 1=1;

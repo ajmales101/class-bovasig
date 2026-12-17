@@ -14,7 +14,7 @@
   wnarrative bv_parametrii.pr_valoare2_en%type;
   wcharge_value bv_parametrii.pr_valoare2_en%type;
   wccy bv_parametrii.pr_valoare2_en%type;
-  wdata_bancara fcbov.sttm_dates.today%type;
+  wdata_bancara FCUBS.sttm_dates.today%type;
 ----
 begin
 
@@ -65,10 +65,10 @@ exception
 end;
 
 begin
-  select today into wdata_bancara from fcbov.sttm_dates where branch_code=pbranch;
+  select today into wdata_bancara from FCUBS.sttm_dates where branch_code=pbranch;
 exception
   when no_data_found then
-  wmesaj:='Banking date not found in fcbov.sttm_dates!';
+  wmesaj:='Banking date not found in FCUBS.sttm_dates!';
   raise exceptie;
 end;
 

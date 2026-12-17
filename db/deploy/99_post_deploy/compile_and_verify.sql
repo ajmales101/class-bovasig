@@ -34,7 +34,7 @@ SELECT object_type,
 
 PROMPT
 PROMPT --- 3. Remaining Invalid Objects (if any) ---
-PROMPT Note: Views/PLSQL referencing external schemas (FCBOV.*, PHBOV.*, BOVASIG_PHUB.*)
+PROMPT Note: Views/PLSQL referencing external schemas (FCUBS.*, PHBOV.*, BOVASIG_PHUB.*)
 PROMPT       over the loopback DB links will remain INVALID until those schemas/stubs exist locally.
 COLUMN object_name FORMAT A36
 COLUMN status      FORMAT A10

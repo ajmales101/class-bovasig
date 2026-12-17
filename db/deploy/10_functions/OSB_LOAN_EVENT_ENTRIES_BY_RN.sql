@@ -8,7 +8,7 @@
 exceptie EXCEPTION;
 wmesaj       VARCHAR2(4000);
 tabel        tbl_osb_loan_record;--tabel returnat
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
 wdate_from date; 
 wdate_to date;
 wmax number;
@@ -22,7 +22,7 @@ wmax number;
     
 /*if wdate_from is null then
        begin
-       select * into wsystemparams from bovsecurity.bv_system_parameters a;
+       select * into wsystemparams from BOVASIG.bv_system_parameters a;
        wdate_from:=wsystemparams.fcc_start_date;
        exception
        when no_data_found then null;
@@ -31,7 +31,7 @@ end if;
 
 if wdate_to is null then
        begin
-       select today into wdate_to from fcbov.sttm_dates a
+       select today into wdate_to from FCUBS.sttm_dates a
        where branch_code='301';
        exception
        when no_data_found then null;
@@ -103,7 +103,7 @@ row_number()  over (partition by t.ACCOUNT_NUMBER order by t.event_entry_sr_no) 
         ,ev.event_seq_no
         ,ev.event_entry_sr_no
         ,m.balance_impact_sign
-        FROM fcbov.CLTB_EVENT_ENTRIES EV
+        FROM FCUBS.CLTB_EVENT_ENTRIES EV
         inner join BV_LOAN_ACCOUNT_SET ACC ON (EV.ACCOUNT_NUMBER=ACC.ACCOUNT_NUMBER)
         inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
         inner join (select * from  BV_LOAN_COMPONENTS comp where
@@ -113,7 +113,7 @@ row_number()  over (partition by t.ACCOUNT_NUMBER order by t.event_entry_sr_no) 
                            else 0
                     end) comp on (ev.component_name=comp.component_name)
         inner join (select event_code, max(event_descr) as event_descr
-            from fcbov.Cstb_event
+            from FCUBS.Cstb_event
             where (1=1)
             and module='CL'
             group by event_code) evdesc on (ev.event_code=evdesc.event_code)
@@ -122,7 +122,7 @@ row_number()  over (partition by t.ACCOUNT_NUMBER order by t.event_entry_sr_no) 
             (select row_number() over (partition by  t.ACCOUNT_NUMBER, t.COMPONENT_NAME, t.EVENT_CODE, t.EVENT_SEQ_NO
                                                  order by t.EXECUTION_DATE) as rn
                 , t.*
-                from FCBOV.CLTB_ACCOUNT_EVENTS_DIARY t 
+                from FCUBS.CLTB_ACCOUNT_EVENTS_DIARY t 
                 where t.account_number=pac_no
             )where rn=1
           ) c
@@ -132,12 +132,12 @@ row_number()  over (partition by t.ACCOUNT_NUMBER order by t.event_entry_sr_no) 
                   and ev.component_name = case when c.component_name='ALL' then ev.component_name else c.component_name end
                   )
 
-        left join fcbov.cltbs_liq liq on (liq.account_number=ev.account_number
+        left join FCUBS.cltbs_liq liq on (liq.account_number=ev.account_number
                                           and liq.event_seq_no=ev.event_seq_no
                                           and liq.branch_code=ev.branch_code)
 
 
-        left join fcbov.acvw_all_ac_entries acvw on  (  acvw.related_account= ev.account_number -- pentru timestamp
+        left join FCUBS.acvw_all_ac_entries acvw on  (  acvw.related_account= ev.account_number -- pentru timestamp
                                                     and acvw.amount_tag     = ev.amount_tag
                                                     and acvw.value_dt       = ev.value_date
                                                     and acvw.event          = ev.event_code
@@ -176,9 +176,9 @@ from (
             when m.balance_impact_sign='-' then 'DR'
             else null end as CRDR_FLAG
       ,tr.value_date
-    from fcbov.CLTB_EVENT_ENTRIES tr
+    from FCUBS.CLTB_EVENT_ENTRIES tr
     left join bv_loan_events_mapping m on (tr.event_code=m.event_code and tr.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
-            left join fcbov.cltbs_liq liq on (liq.account_number=tr.account_number 
+            left join FCUBS.cltbs_liq liq on (liq.account_number=tr.account_number 
                                           and liq.event_seq_no=tr.event_seq_no
                                           and liq.branch_code=tr.branch_code)
 
@@ -187,7 +187,7 @@ from (
             (select row_number() over (partition by  t.ACCOUNT_NUMBER, t.COMPONENT_NAME, t.EVENT_CODE, t.EVENT_SEQ_NO
                                                  order by t.EXECUTION_DATE) as rn 
                 , t.*
-                from FCBOV.CLTB_ACCOUNT_EVENTS_DIARY t 
+                from FCUBS.CLTB_ACCOUNT_EVENTS_DIARY t 
                 where t.account_number =pac_no    
             )where rn=1
           ) c

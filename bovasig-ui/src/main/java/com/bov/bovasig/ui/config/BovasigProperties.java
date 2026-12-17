@@ -9,6 +9,8 @@ import java.util.List;
 public class BovasigProperties {
 
     private String environment = "GSIT";
+    private String fcubsSchema = "";
+    private String bovsecuritySchema = "";
     private String javaExecutable = "java";
     private String jarPath = "../target/class-bovasig.jar";
     private String workingDir = "..";
@@ -78,6 +80,10 @@ public class BovasigProperties {
 
     public String getEnvironment() { return environment; }
     public void setEnvironment(String environment) { this.environment = environment; }
+    public String getFcubsSchema() { return fcubsSchema; }
+    public void setFcubsSchema(String fcubsSchema) { this.fcubsSchema = fcubsSchema; }
+    public String getBovsecuritySchema() { return bovsecuritySchema; }
+    public void setBovsecuritySchema(String bovsecuritySchema) { this.bovsecuritySchema = bovsecuritySchema; }
     public String getJavaExecutable() { return javaExecutable; }
     public void setJavaExecutable(String javaExecutable) { this.javaExecutable = javaExecutable; }
     public String getJarPath() { return jarPath; }

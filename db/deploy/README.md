@@ -19,8 +19,10 @@ Structured, dependency-ordered deployment package built from all 620 Oracle DDL 
 
 | Folder / File | Units | Description |
 |---|---:|---|
-| `config.sql` | — | Local defaults (`BOVASIG_USER`, `BOVASIG_PASS`, `LOCAL_CONNECT_STRING='AUTO'`) |
+| `config.sql` | — | Local defaults (`BOVASIG_USER`, `BOVASIG_PASS`, `FCUBS_SCHEMA='FCUBS'`, `BOVSECURITY_SCHEMA='BOVASIG'`, `LOCAL_CONNECT_STRING='AUTO'`) |
 | `00_dba_setup.sql` | 1 | Run once as `SYS`/`SYSTEM`: creates `BOVASIG` tablespace, `BOVASIG` user, grants, and sets `GLOBAL_NAMES=FALSE` |
+| `00b_fcubs_grants.sql` | 107 | Run as `FCUBS` or `SYS`/`SYSTEM`: grants `SELECT` / `INSERT` / `UPDATE` / `EXECUTE` on all 107 referenced `FCUBS.*` objects to `BOVASIG` |
+| `00c_bovsecurity_grants.sql` | 6 | Optional — run as `BOVSECURITY` or `SYS`/`SYSTEM` when security tables live in a separate schema (no-op when `BOVSECURITY_SCHEMA = BOVASIG`) |
 | `01_dblinks/create_dblinks.sql` | 3 | Creates loopback DB links `FCRPTPRD`, `PHUB`, `PHUB_BOVASIG_LINK` -> same local DB |
 | `02_sequences/` | 30 | Sequences |
 | `03_types/` | 11 | Object types first, then `TABLE OF` collection types |
@@ -33,6 +35,7 @@ Structured, dependency-ordered deployment package built from all 620 Oracle DDL 
 | `10_functions/` | 40 | Standalone functions |
 | `11_procedures/` | 14 | Standalone procedures |
 | `12_package_bodies/` | 22 | Package bodies |
+| `13_seed_data/seed_bv_parametrii.sql` | 1 | Idempotent `MERGE` seeding `BV_PARAMETRII` with `FCUBS_SCHEMA = 'FCUBS'` and `BOVSECURITY_SCHEMA = 'BOVASIG'` |
 | `99_post_deploy/compile_and_verify.sql` | 1 | Recompiles schema, verifies DB links, prints VALID/INVALID summary |
 | `optional_orphan_constraints/` | 38 | Archived constraints for unexported dated backup tables (not run by default) |
 
@@ -63,6 +66,8 @@ chmod +x deploy_local.sh
 2. Connect as **`SYS AS SYSDBA`** (or `SYSTEM`) to your local PDB and run:
    ```sql
    @D:\BOV\BOVASIG_APP\class-bovasig\db\deploy\00_dba_setup.sql
+   @D:\BOV\BOVASIG_APP\class-bovasig\db\deploy\00b_fcubs_grants.sql
+   @D:\BOV\BOVASIG_APP\class-bovasig\db\deploy\00c_bovsecurity_grants.sql
    ```
 3. Connect as **`BOVASIG`** to the same local PDB and run:
    ```sql
@@ -72,4 +77,4 @@ chmod +x deploy_local.sh
 ## Notes on Loopback DB Links & Invalid Objects
 - **`GLOBAL_NAMES`**: `00_dba_setup.sql` sets `GLOBAL_NAMES = FALSE` so Oracle allows DB links named `FCRPTPRD`, `PHUB`, and `PHUB_BOVASIG_LINK` to point to your local PDB service (e.g. `FREEPDB1` / `XEPDB1`) without `ORA-02085`.
 - **Docker Oracle Host/Port**: If you run SQL*Plus *inside* the Oracle container, `localhost:1521/<service>` works out of the box. If your local Oracle listener uses a non-default port (e.g. `1522`), pass `-ConnectString "localhost:1522/FREEPDB1"` (or set `LOCAL_CONNECT_STRING` in `config.sql`).
-- **External Schema References**: All 3 DB links resolve cleanly to your local database; views or PL/SQL units that query external Core Banking / Payment Hub schemas (`FCBOV.*`, `PHBOV.*`, `BOVASIG_PHUB.*`) over those links will be created and listed in the post-deploy report until those external schemas/tables are also created locally.
+- **External Schema References**: All 3 DB links resolve cleanly to your local database; views or PL/SQL units that query external Core Banking / Payment Hub schemas (`FCUBS.*`, `PHBOV.*`, `BOVASIG_PHUB.*`) over those links will be created and listed in the post-deploy report until those external schemas/tables are also created locally.

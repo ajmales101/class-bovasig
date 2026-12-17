@@ -49,7 +49,7 @@ pentru mail-ul: SME Invest Loan Statements
 */
 wmesaj varchar2(4000);
 exceptie exception;
-w_mig_date bovsecurity.bv_system_parameters.fcc_start_date%type;
+w_mig_date BOVASIG.bv_system_parameters.fcc_start_date%type;
 w_bank_date bv_sttm_dates.today%type;
 
 -----------
@@ -71,7 +71,7 @@ message_log
 
 begin
 select fcc_start_date into w_mig_date --data migrarii
-from bovsecurity.bv_system_parameters;
+from BOVASIG.bv_system_parameters;
 exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -137,7 +137,7 @@ lnst_created_by,
 lnst_date_created,
 account_status
 )
---with t as (select distinct account_number from fcbov.cltb_event_entries where event_code in ('RNOG','REOP'))
+--with t as (select distinct account_number from FCUBS.cltb_event_entries where event_code in ('RNOG','REOP'))
 select
 bv_statements_sq.nextval,
 pidproces,
@@ -195,7 +195,7 @@ null as LNST_ERRORS_NUMBER
 
 from
 bv_loan_account_set b
-inner join fcbov.sttm_customer@fcrptprd cust on (b.customer_id=cust.customer_no)
+inner join FCUBS.sttm_customer@fcrptprd cust on (b.customer_id=cust.customer_no)
 where (1=1)
 --and b.product_category<>'COMMITMENT'
 and b.account_number in (
@@ -230,7 +230,7 @@ using(
         ,sum(case when component_name='COVID_19' then  nvl(amount_due,0)-nvl(amount_settled,0)
                  else nvl(accrued_amount,0)-nvl(amount_settled,0)
             end ) as dobanda
-  from fcbov.cltb_account_schedules@fcrptprd a
+  from FCUBS.cltb_account_schedules@fcrptprd a
   where (1=1)
   and component_name in ('MAIN_INT','PEN_PRIN','COVID_19')
   and account_number in (
@@ -475,7 +475,7 @@ else nvl(evdesc.event_descr, ev.event_code) end */
       when ev.amount_tag like '%_WAVD' then 'WAVD' --adaugat 08.05.2020 pt CPRD-751
       when ev.amount_tag like '%_LIQD' then 'LIQD' --adaugat 08.05.2020 pt CPRD-751
       else 'N' end --rnog_trn_component_type
-FROM fcbov.CLTB_EVENT_ENTRIES@fcrptprd EV
+FROM FCUBS.CLTB_EVENT_ENTRIES@fcrptprd EV
 inner join bv_loan_regenerate_20220907 ACC ON (EV.ACCOUNT_NUMBER=ACC.ACCOUNT_NUMBER)
 inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y') --adaugat 26.05.2020
 inner join (select * from  BV_LOAN_COMPONENTS comp where
@@ -485,13 +485,13 @@ inner join (select * from  BV_LOAN_COMPONENTS comp where
                    else 0
             end) comp on (ev.component_name=comp.component_name)
 inner join (select event_code, max(event_descr) as event_descr
-    from fcbov.Cstb_event@fcrptprd
+    from FCUBS.Cstb_event@fcrptprd
     where (1=1) and module='CL'
     group by event_code) evdesc on (ev.event_code=evdesc.event_code)
 left join (select * from
     (select row_number() over (partition by  ACCOUNT_NUMBER, COMPONENT_NAME, EVENT_CODE, EVENT_SEQ_NO
                                          order by EXECUTION_DATE) as rn , t.*
-        from FCBOV.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd t
+        from FCUBS.CLTB_ACCOUNT_EVENTS_DIARY@fcrptprd t
     )where rn=1
   ) c
      on (ev.account_number=c.account_number
@@ -499,7 +499,7 @@ left join (select * from
           and ev.event_seq_no=c.event_seq_no
           and ev.component_name = case when c.component_name='ALL' then ev.component_name else c.component_name end
           )
-left join fcbov.cltbs_liq@fcrptprd liq on (liq.account_number=ev.account_number
+left join FCUBS.cltbs_liq@fcrptprd liq on (liq.account_number=ev.account_number
                                   and liq.event_seq_no=ev.event_seq_no
                                   and liq.branch_code=ev.branch_code)
 WHERE  (1=1)
@@ -529,7 +529,7 @@ commit;
 merge into stg_cltb_trn_20220907 c
 using (
   with bb as (select  ev.*
-  from fcbov.cltb_event_entries@fcrptprd ev
+  from FCUBS.cltb_event_entries@fcrptprd ev
   inner join BV_LOAN_ACCOUNT_SET ACC ON (EV.ACCOUNT_NUMBER=ACC.ACCOUNT_NUMBER)
   inner join bv_loan_events_mapping m on (ev.event_code=m.event_code and ev.amount_tag = m.amount_tag and nvl(m.showin_stmt_flag,'N')='Y')
   where  0= case when ev.event_code='MLIQ' and ev.DR_ACC='44.03.930' then 0

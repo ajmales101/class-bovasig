@@ -17,7 +17,7 @@ CPRD-397 -> modificat accounts_set -> la popularea col dr_intrt_rate am comentat
 
 
 modificat 04.02.2020:
-CPRD-260 -> modificat get_daily_trn -> join-ul cu tabela fcbov.CSTBS_ADDL_TEXT
+CPRD-260 -> modificat get_daily_trn -> join-ul cu tabela FCUBS.CSTBS_ADDL_TEXT
 
 
 modificat 04.08.2020 (dev)
@@ -28,7 +28,7 @@ modificat 06.08.2020 (dev)
 pentru CPRD-2170 -> accounts_set se ruleaza pt adhoc pt toate conturile adhoc si insert_trn_gsit am facut insertul diferit pt adhoc si batch
 
 modificat 30.10.2020 (dev)
-pentru CPRD-2627 -> am luat dr_intrt_final si dr_intrt_addxs_final din tabelul fcbov.BPTB_ORION_IC_RATES
+pentru CPRD-2627 -> am luat dr_intrt_final si dr_intrt_addxs_final din tabelul FCUBS.BPTB_ORION_IC_RATES
                  -> subiect mail: CPRD-2627 ; data: 29.10.2020
 
 modificat 01.04.2021 (dev)

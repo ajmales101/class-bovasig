@@ -17,8 +17,8 @@ wmesaj varchar2(4000);
 exceptie exception;
 
 sqlstmt varchar2(4000);
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
-wsttm_dates fcbov.sttm_dates%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
+wsttm_dates FCUBS.sttm_dates%rowtype;
 wmintrndt date;
 
 begin
@@ -37,7 +37,7 @@ if wsystemparams.fcc_start_date is null then
 end if;
 
 begin
-  select * into wsttm_dates from fcbov.sttm_dates a
+  select * into wsttm_dates from FCUBS.sttm_dates a
    where (1=1)
    and 1= case when wsystemparams.system_type<>'TEST' and branch_code=wsystemparams.ho_branch_code then 1
             when wsystemparams.system_type='TEST' and branch_code=pbranch then 1
@@ -47,7 +47,7 @@ begin
    pdate:=wsttm_dates.today;
 exception
   when no_data_found then
-    wmesaj:='Banking date not found in fcbov.sttm_dates!';
+    wmesaj:='Banking date not found in FCUBS.sttm_dates!';
     raise exceptie;
 end;
 
@@ -233,8 +233,8 @@ fcc.RELATED_AC_ENTRY_SR_NO,
 pdate,
 sysdate,
 nvl(puser,'admin')
-from fcbov.ACTB_DAILY_LOG fcc
-inner join fcbov.sttm_cust_account fcb
+from FCUBS.ACTB_DAILY_LOG fcc
+inner join FCUBS.sttm_cust_account fcb
 on (fcc.ac_no=fcb.cust_ac_no)
 /*left join (select a.*, b.tmpldet_trn_code, b.tmpldet_template_id from bv_templates a, bv_template_details b where a.tmpl_id=b.TMPLDET_TEMPLATE_ID and b.tmpldet_status='1') bv_template_details
           on (fcc.TRN_CODE=bv_template_details.tmpldet_trn_code
@@ -345,7 +345,7 @@ auth_timestamp
 )
 with udevals as (select nvl(rate,0)+nvl(amt,0) as suma,cond_key,ude_eff_dt,prod
   ,lead(ude_eff_dt,1,to_date('01.01.3000','dd.mm.yyyy')) over (partition by cond_key,prod order by ude_eff_dt asc ) as next_dt
-  from fcbov.ictb_udevals
+  from FCUBS.ictb_udevals
   where ude_id='INTEREST_RATE')
 select dl.ac_no
 , dl.ac_branch
@@ -454,8 +454,8 @@ else STTM_TRN_CODE.TRN_DESC end
 ,dl.save_timestamp
 ,dl.auth_timestamp
 FROM STG_ACTB_DAILY_ONLINE_LOG dl
-inner join fcbov.sttm_cust_account s on(dl.ac_no=s.cust_ac_no )
-Left join FCBOV.STTM_TRN_CODE  ON (STTM_TRN_CODE.TRN_CODE=dl.TRN_CODE)
+inner join FCUBS.sttm_cust_account s on(dl.ac_no=s.cust_ac_no )
+Left join FCUBS.STTM_TRN_CODE  ON (STTM_TRN_CODE.TRN_CODE=dl.TRN_CODE)
 left join (select a.*, b.tmpldet_trn_code, b.tmpldet_template_id from bv_templates a, bv_template_details b where a.tmpl_id=b.TMPLDET_TEMPLATE_ID and b.tmpldet_status='1' and b.not_like_module like 'PM' ) bv_template_details
           on (dl.TRN_CODE=bv_template_details.tmpldet_trn_code
               and dl.module like bv_template_details.like_module
@@ -468,13 +468,13 @@ left join (select a.*, b.tmpldet_trn_code, b.tmpldet_template_id from bv_templat
               end
 
 )
-Left join FCBOV.DETB_RTL_TELLER rtl ON (dl.TRN_REF_NO=rtl.TRN_REF_NO)
-left join fcbov.ICTMS_ACC ictm on (dl.ac_no=ictm.acc and dl.ac_branch=ictm.brn)
-Left join fcbov.CATMS_STOP_PAYMENTS c on(dl.TRN_REF_NO=c.trn_ref_no
+Left join FCUBS.DETB_RTL_TELLER rtl ON (dl.TRN_REF_NO=rtl.TRN_REF_NO)
+left join FCUBS.ICTMS_ACC ictm on (dl.ac_no=ictm.acc and dl.ac_branch=ictm.brn)
+Left join FCUBS.CATMS_STOP_PAYMENTS c on(dl.TRN_REF_NO=c.trn_ref_no
           and dl.ac_no=c.account
           and dl.ac_branch =c.branch)
-Left join fcbov.ICTMS_ACC c on dl.AC_NO=c.acc
-Left join fcbov.CSTBS_ADDL_TEXT cstb_additional_text on (dl.trn_ref_no=cstb_additional_text.reference_no
+Left join FCUBS.ICTMS_ACC c on dl.AC_NO=c.acc
+Left join FCUBS.CSTBS_ADDL_TEXT cstb_additional_text on (dl.trn_ref_no=cstb_additional_text.reference_no
                                                               and dl.event_sr_no = cstb_additional_text.evnt_seq_no)
 left join udevals on (dl.ac_branch||dl.ac_no=udevals.cond_key
            and dl.product=udevals.prod

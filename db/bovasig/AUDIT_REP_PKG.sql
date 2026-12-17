@@ -31,8 +31,8 @@ sysdate,
 null event_seq_no_old
 ,m.instruction_no
 ,maker_dt_stamp
-from fcbov.cstb_contract_event_log cl
- ,fcbov.sitb_contract_master   m
+from FCUBS.cstb_contract_event_log cl
+ ,FCUBS.sitb_contract_master   m
 where cl.event_date = wdata_bancara
 and cl.module ='SI'
 and cl.new_version_indicator='Y'
@@ -61,7 +61,7 @@ latest_event_seq_no_old,
 instruction_no,
 maker_dt_stamp,
 maker_id
-from audit_si_contract_set s--, fcbov.sitb_contract_master   m
+from audit_si_contract_set s--, FCUBS.sitb_contract_master   m
 WHERE 1=1
  --and s.CONTRACT_REF_NO=m.CONTRACT_REF_NO
  --and s.latest_version_no_new=m.version_no
@@ -110,7 +110,7 @@ commit;
 wdata_bancara:=wproces.pr_bank_date;
 
   /*begin
-  SELECT MAX(today) INTO wdata_bancara FROM fcbov.sttm_dates;
+  SELECT MAX(today) INTO wdata_bancara FROM FCUBS.sttm_dates;
   exception
   when no_data_found then
   wmesaj:='Banking date not found in sttm_dates!';
@@ -156,7 +156,7 @@ wcontractmodif.instruction_no,
 cl.maker_dt_stamp,
 cl.maker_id
 
-from fcbov.cstb_contract_event_log cl--@fcrptprd cl
+from FCUBS.cstb_contract_event_log cl--@fcrptprd cl
 
 where module ='SI'
 and new_version_indicator='Y'
@@ -207,7 +207,7 @@ order by cl.event_seq_no desc
          --||''','''||wcontractset.maker_dt_stamp
          ||''','''||to_char(wcontractset.maker_dt_stamp, 'mm/dd/yyyy hh:mi:ss')
          ||''','''||wcontractset.maker_id
-         ||''' from fcbov.'||wtab
+         ||''' from FCUBS.'||wtab
          ---in functie de tabela se face join cu contractul si versiunea
          ||case wtab when UPPER('sitb_contract_master') then ' where contract_ref_no='''||wcontractset.contract_ref_no
          ||''' and version_no='''||wcontractset.latest_version_no_new||''''
@@ -235,7 +235,7 @@ order by cl.event_seq_no desc
          --||''','''||wcontractset.maker_dt_stamp
          ||''','''||to_char(wcontractset.maker_dt_stamp, 'mm/dd/yyyy hh:mi:ss')
          ||''','''||wcontractset.maker_id
-         ||''' from fcbov.'||wtab--||'@fcrptprd'
+         ||''' from FCUBS.'||wtab--||'@fcrptprd'
          ||case wtab when UPPER('sitb_contract_master') then' where contract_ref_no='''||wcontractset.contract_ref_no
          ||''' and version_no='''||wcontractset.latest_version_no_old||''''
                     when UPPER('istb_contractis') then ' where contract_ref_no='''||wcontractset.contract_ref_no
@@ -287,7 +287,7 @@ insert into stg_audit_si_activity(id,
          --||''','''||wcontractset.maker_dt_stamp
          ,to_char(s.maker_dt_stamp, 'mm/dd/yyyy hh:mi:ss')
          ,s.maker_id
-          from fcbov.SITB_TEMPLATE_TEXT_EE_CU cu
+          from FCUBS.SITB_TEMPLATE_TEXT_EE_CU cu
           ,audit_si_contract_set s
           where cu.contract_ref_no=s.contract_ref_no
           and cu.event_seq_no=s.latest_event_seq_no_new 
@@ -303,7 +303,7 @@ insert into stg_audit_si_activity(id,
          --||''','''||wcontractset.maker_dt_stamp
          ,to_char(s.maker_dt_stamp, 'mm/dd/yyyy hh:mi:ss')
          ,s.maker_id
-          from fcbov.SITB_TEMPLATE_TEXT_EE_CU cu
+          from FCUBS.SITB_TEMPLATE_TEXT_EE_CU cu
           ,audit_si_contract_set s
           where cu.contract_ref_no=s.contract_ref_no
           and cu.event_seq_no=s.latest_event_seq_no_old;
@@ -332,7 +332,7 @@ insert into stg_audit_si_activity(id,
          --||''','''||wcontractset.maker_dt_stamp
          ,to_char(s.maker_dt_stamp, 'mm/dd/yyyy hh:mi:ss')
          ,s.maker_id
-          from fcbov.SITB_TEMPLATE_NUM_EE_CU cu
+          from FCUBS.SITB_TEMPLATE_NUM_EE_CU cu
           ,audit_si_contract_set s
           where cu.contract_ref_no=s.contract_ref_no
           and cu.event_seq_no=s.latest_event_seq_no_new 
@@ -348,7 +348,7 @@ insert into stg_audit_si_activity(id,
          --||''','''||wcontractset.maker_dt_stamp
          ,to_char(s.maker_dt_stamp, 'mm/dd/yyyy hh:mi:ss')
          ,s.maker_id
-          from fcbov.SITB_TEMPLATE_NUM_EE_CU cu
+          from FCUBS.SITB_TEMPLATE_NUM_EE_CU cu
           ,audit_si_contract_set s
           where cu.contract_ref_no=s.contract_ref_no
           and cu.event_seq_no=s.latest_event_seq_no_old;
@@ -377,7 +377,7 @@ insert into stg_audit_si_activity(id,
          --||''','''||wcontractset.maker_dt_stamp
          ,to_char(s.maker_dt_stamp, 'mm/dd/yyyy hh:mi:ss')
          ,s.maker_id
-          from fcbov.SITB_TEMPLATE_DATE_EE_CU cu
+          from FCUBS.SITB_TEMPLATE_DATE_EE_CU cu
           ,audit_si_contract_set s
           where cu.contract_ref_no=s.contract_ref_no
           and cu.event_seq_no=s.latest_event_seq_no_new 
@@ -393,7 +393,7 @@ insert into stg_audit_si_activity(id,
          --||''','''||wcontractset.maker_dt_stamp
          ,to_char(s.maker_dt_stamp, 'mm/dd/yyyy hh:mi:ss')
          ,s.maker_id
-          from fcbov.SITB_TEMPLATE_DATE_EE_CU cu
+          from FCUBS.SITB_TEMPLATE_DATE_EE_CU cu
           ,audit_si_contract_set s
           where cu.contract_ref_no=s.contract_ref_no
           and cu.event_seq_no=s.latest_event_seq_no_old;
@@ -551,7 +551,7 @@ wmesaj varchar2(4000);
 begin
 
 begin
-select a.mesaj into wmesaj from bovsecurity.h_erori a
+select a.mesaj into wmesaj from BOVASIG.h_erori a
  where a.cod_eroare=pcoderoare and a.limba=plang;
 exception
  when no_data_found then
@@ -607,13 +607,13 @@ insert into AUDIT_COLLECTION_SCHEDULE(ACCOUNT_NUMBER,BRANCH_CODE,COMPONENT_NAME,
 select t.* from (
                 with product_codes_check as (
                   select  DISTINCT a.product_code
-                  from fcbov.CLTM_PRODUCT_COMP_FRM a, fcbov.cltm_product b
+                  from FCUBS.CLTM_PRODUCT_COMP_FRM a, FCUBS.cltm_product b
                   WHERE a.COMPONENT_NAME = 'MAIN_INT' AND a.FORMULA_NAME = 'MAIN_INT_FRM_1'
                   and a.AMORTIZED='N' and a.product_code=b.product_code and b.product_category<>'COMMITMENT'
                   group by a.product_code,a.COMPONENT_NAME
                   having count(1)=1)--distincte
                 ,account_nr_prod_cod as (
-                SELECT account_number,branch_code,product_code from fcbov.cltb_account_master)--distincte
+                SELECT account_number,branch_code,product_code from FCUBS.cltb_account_master)--distincte
                 SELECT
                   --azi vs ieri (s1=azi , s2=ieri)
                   COALESCE(s1.account_number, s2.account_number)       as ACCOUNT_NUMBER,--returns first non null expresion
@@ -683,7 +683,7 @@ select t.* from (
                     ,sysdate as DATE_CREATED
                     ,wdatabancara as BANK_DATE
                     
-                FROM FCBOV.CLTB_ACCOUNT_SCHEDULES@fcrptprd s1--azi
+                FROM FCUBS.CLTB_ACCOUNT_SCHEDULES@fcrptprd s1--azi
                        FULL OUTER JOIN STG_CLTB_ACCOUNT_SCHEDULES s2--ieri
                                        ON s1.account_number = s2.account_number
                                          and s1.branch_code = s2.branch_code
@@ -741,7 +741,7 @@ select t.* from (
                     ,sysdate as DATE_CREATED
                     ,wdatabancara as BANK_DATE
 --ACCOUNT_NUMBER, BRANCH_CODE, COMPONENT_NAME, SCHEDULE_DUE_DATE, SCHEDULE_ST_DATE, EVENT_SEQ_NO
-                FROM FCBOV.CLTB_ACCOUNT_SCHEDULES@fcrptprd s1--azi
+                FROM FCUBS.CLTB_ACCOUNT_SCHEDULES@fcrptprd s1--azi
                        FULL OUTER JOIN STG_CLTB_ACCOUNT_SCHEDULES s2--ieri
                                        ON s1.account_number = s2.account_number
                                          and s1.branch_code = s2.branch_code
@@ -766,7 +766,7 @@ using
 (
   select account_number,
   nvl(sum(NVL(d.AMOUNT_DUE,0) - NVL(d.AMOUNT_SETTLED,0) - NVL(d.ADJ_AMOUNT,0)),0) overd
-  from fcbov.cltb_account_schedules@fcrptprd d,fcbov.sttm_dates@fcrptprd c
+  from FCUBS.cltb_account_schedules@fcrptprd d,FCUBS.sttm_dates@fcrptprd c
   where d.schedule_due_date<c.today and d.branch_code=c.branch_code and
         d.component_name in ('PRINCIPAL','MAIN_INT')
   group by account_number
@@ -785,7 +785,7 @@ using
 (
    select account_number,
           nvl(sum(NVL(d.AMOUNT_DUE, 0) - NVL(d.AMOUNT_SETTLED, 0) - NVL(d.ADJ_AMOUNT, 0)), 0) coll
-   from fcbov.cltb_account_schedules@fcrptprd d
+   from FCUBS.cltb_account_schedules@fcrptprd d
    where d.component_name in ('PRINCIPAL', 'MAIN_INT')
    group by account_number
 )baza
@@ -806,10 +806,10 @@ using
      nvl(a.s1,0)-nvl(b.s2,0) as outstanding
      from
       (select account_number,nvl(sum(amount_recd),0) as s1
-      from fcbov.cltb_amount_recd@fcrptprd group by account_number) a--SUMA 1 PENTRU FIECARE CONT
+      from FCUBS.cltb_amount_recd@fcrptprd group by account_number) a--SUMA 1 PENTRU FIECARE CONT
      FULL OUTER JOIN
       (select account_number,nvl(sum(amount_paid),0) as s2
-      from fcbov.cltb_amount_paid@fcrptprd where component_name='PRINCIPAL'
+      from FCUBS.cltb_amount_paid@fcrptprd where component_name='PRINCIPAL'
       group by account_number) b--SUMA 2
      ON a.account_number=b.account_number
 )baza

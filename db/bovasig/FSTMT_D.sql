@@ -18,7 +18,7 @@ prun_type varchar2(50);
 pstart_date date;--1 ian
 pend_date date; --31 dec pentru batch sau data introdusa pentru adhoc
 
-wsystemparams bovsecurity.bv_system_parameters%rowtype;
+wsystemparams BOVASIG.bv_system_parameters%rowtype;
 wbranch varchar2(10);
 
 wbranch_code varchar2(3);
@@ -40,7 +40,7 @@ begin
 end;
 
 begin
-  select * into wsystemparams from bovsecurity.bv_system_parameters a;
+  select * into wsystemparams from BOVASIG.bv_system_parameters a;
   exception
    when no_data_found then
         wmesaj:='System parameters do not exist!';
@@ -88,13 +88,13 @@ if prun_type='adhoc' then
      begin
      select case when ac_open_date> wsystemparams.fcc_start_date then ac_open_date-1
             else wsystemparams.fcc_start_date end into pstart_date
-     from fcbov.sttm_cust_account@fcrptprd
+     from FCUBS.sttm_cust_account@fcrptprd
      where (1=case when wbranch is null then 1
                    when wbranch is not null and BRANCH_CODE=wbranch then 1
                    else 0 end) and CUST_AC_NO=wproces.pr_cont_adhoc;
      exception
      when no_data_found then
-     wmesaj:='Account number does not exist in table fcbov.sttm_cust_account@fcrptprd: '||wproces.pr_cont_adhoc||'!';
+     wmesaj:='Account number does not exist in table FCUBS.sttm_cust_account@fcrptprd: '||wproces.pr_cont_adhoc||'!';
      raise exceptie;
      end;
    end;
@@ -192,11 +192,11 @@ using
   ,cu.stmt_del_method
   ,bv.past_closed_account 
   ,bv.closed_statement_date 
-  from fcbov.sttm_cust_account@fcrptprd ac
-  inner join fcbov.STTM_CUSTOMER@fcrptprd t on(t.CUSTOMER_NO=ac.cust_no and t.customer_type='I') 
-  inner join fcbov.sttm_account_class@fcrptprd cl on (ac.account_class=cl.account_class)
-  left join fcbov.sttm_country@fcrptprd cc on cc.country_code=ac.country_code
-  left join fcbov.STTM_CUST_ACCOUNT_CUSTOM@fcrptprd cu on cu.cust_ac_no=ac.cust_ac_no and cu.branch_code=ac.branch_code
+  from FCUBS.sttm_cust_account@fcrptprd ac
+  inner join FCUBS.STTM_CUSTOMER@fcrptprd t on(t.CUSTOMER_NO=ac.cust_no and t.customer_type='I') 
+  inner join FCUBS.sttm_account_class@fcrptprd cl on (ac.account_class=cl.account_class)
+  left join FCUBS.sttm_country@fcrptprd cc on cc.country_code=ac.country_code
+  left join FCUBS.STTM_CUST_ACCOUNT_CUSTOM@fcrptprd cu on cu.cust_ac_no=ac.cust_ac_no and cu.branch_code=ac.branch_code
   left join stg_bv_fees_account_set bv on bv.cust_ac_no=ac.cust_ac_no  
   where nvl(cl.STMT_OF_FEES_REQ,'N')='Y'
   and (1= case when wproces.pr_cont_adhoc is null then 1
@@ -352,7 +352,7 @@ if prun_type='batch' then
 
       merge into bv_fees_account_set a
       using(
-      SELECT *  FROM fcbov.sttm_cust_account b WHERE b.AC_OPEN_DATE > pend_date
+      SELECT *  FROM FCUBS.sttm_cust_account b WHERE b.AC_OPEN_DATE > pend_date
       ) baza
       on(a.cust_ac_no=baza.cust_ac_no)
       when matched then update
@@ -461,7 +461,7 @@ a.ac_no
 ,'' PRODUCT_DESCRIPTION
 from bv_all_ac_entries a
 inner join bv_fees_account_set f on (f.cust_ac_no=a.ac_no)
-inner join fcbov.STTMS_TRN_CODE_CHG_DETAIL@fcrptprd t on t.trn_code=a.trn_code
+inner join FCUBS.STTMS_TRN_CODE_CHG_DETAIL@fcrptprd t on t.trn_code=a.trn_code
 where (1=1)
 and (a.trn_dt >= f.start_stmt_date)
 and (a.trn_dt <= pend_date) 
@@ -480,7 +480,7 @@ DBMS_UTILITY.EXEC_DDL_STATEMENT('create index stg_fees_trn_ini_IDX1 on stg_fees_
 DBMS_UTILITY.EXEC_DDL_STATEMENT('create index stg_fees_trn_ini_IDX2 on stg_fees_trn_ini (TRN_REF_NO)');
 
 merge into stg_fees_trn_ini t
-using(select unit_fee,trn_code from fcbov.sttm_trn_code_feelog_cu@fcrptprd) baza
+using(select unit_fee,trn_code from FCUBS.sttm_trn_code_feelog_cu@fcrptprd) baza
 on (baza.trn_code=t.trn_code)
 when matched then update
   set t.unit_fee=baza.unit_fee;
@@ -519,9 +519,9 @@ pidproces
 ,a.amount
 ,a.drcr_ind
 from stg_fees_trn_ini a
-Left join FCBOV.DETB_RTL_TELLER@fcrptprd d ON (a.TRN_REF_NO=d.TRN_REF_NO)
-left join fcbov.CSTB_CONTRACT@fcrptprd c on c.contract_ref_no= a.TRN_REF_NO
-Left join fcbov.cstm_product@fcrptprd b on b.product_code = nvl(c.product_code,d.product_code)
+Left join FCUBS.DETB_RTL_TELLER@fcrptprd d ON (a.TRN_REF_NO=d.TRN_REF_NO)
+left join FCUBS.CSTB_CONTRACT@fcrptprd c on c.contract_ref_no= a.TRN_REF_NO
+Left join FCUBS.cstm_product@fcrptprd b on b.product_code = nvl(c.product_code,d.product_code)
 );
 commit;
 
@@ -545,7 +545,7 @@ if prun_type='batch' then
   select prod, pidproces, sysdate, ude_id
   from (
     SELECT DISTINCT PROD, ude_id
-    FROM  FCBOV.ICTB_UDEVALS@fcrptprd
+    FROM  FCUBS.ICTB_UDEVALS@fcrptprd
     where (1=1)
     and ude_id IN ('CR_INT_RATE_T1','CR_INT_RATE_T2','CR_INT_RATE_T3','CR_INT_RATE_T4','DR_INT_RATE')
   );
@@ -571,7 +571,7 @@ if prun_type='batch' then
     process, stop_ic, tax_product, defer_liq_dt, ac_class_type, billing_prod, bill_product_code,
     last_inv_gen_date, next_inv_gen_date, bill_acc_type, sys_ac_level, sublevel, account_type,
     system_account, recalc_accr_on_liqn, sysdate, brn||acc, nvl(wproces.pr_created_by,'admin')
-  from FCBOV.ictb_acc_pr@fcrptprd;
+  from FCUBS.ictb_acc_pr@fcrptprd;
   commit;
 end if;
 
@@ -593,7 +593,7 @@ using(
     from
     (SELECT /*+ DRIVING_SITE(a) */ prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
       , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-      FROM  FCBOV.ICTB_UDEVALS@fcrptprd a
+      FROM  FCUBS.ICTB_UDEVALS@fcrptprd a
       where ude_id= 'DR_INT_RATE'
       AND (1=case when NVL(RATE,0) <> 0 then 1
                   when NVL(AMT,0) <> 0 then 1
@@ -639,7 +639,7 @@ using(
     from
     (SELECT /*+ DRIVING_SITE(a) */ prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
       , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-      FROM  FCBOV.ICTB_UDEVALS@fcrptprd a
+      FROM  FCUBS.ICTB_UDEVALS@fcrptprd a
       where ude_id= 'DR_INT_RATE'
       and ude_eff_dt <=pend_date
     ) where rn=1
@@ -688,7 +688,7 @@ using(
         from
         (SELECT /*+ DRIVING_SITE(a) */ prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
           , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-          FROM  FCBOV.ICTB_UDEVALS@fcrptprd a
+          FROM  FCUBS.ICTB_UDEVALS@fcrptprd a
           where ude_id in ('CR_INT_RATE_T1','CR_INT_RATE_T2','CR_INT_RATE_T3','CR_INT_RATE_T4') 
           and ude_eff_dt <=pend_date
         ) where rn=1
@@ -743,7 +743,7 @@ using(
         from
         (SELECT /*+ DRIVING_SITE(a) */ prod, cond_type, cond_key, ude_id, ude_eff_dt, amt, rate, rate_code, rate_ccy
           , ude_dt, rate_dt, ude_variance, row_number() over (partition by prod, cond_key, ude_id order by ude_eff_dt desc) rn
-          FROM  FCBOV.ICTB_UDEVALS@fcrptprd a
+          FROM  FCUBS.ICTB_UDEVALS@fcrptprd a
           where ude_id in ('CR_INT_RATE_T1','CR_INT_RATE_T2','CR_INT_RATE_T3','CR_INT_RATE_T4') 
           and ude_eff_dt <=pend_date
         ) where rn=1
@@ -829,8 +829,8 @@ bv_fee_statements_sq.nextval
 ,s.cr_rate_code_flag 
 ,s.dr_rate_code_flag  
 from bv_fees_account_set s
-left join fcbov.cstm_product@fcrptprd a on (dr_product=a.product_code)
-left join fcbov.cstm_product@fcrptprd b on (cr_product=b.product_code)
+left join FCUBS.cstm_product@fcrptprd a on (dr_product=a.product_code)
+left join FCUBS.cstm_product@fcrptprd b on (cr_product=b.product_code)
 where  current_status_flag='Y'
 and (1= case when (prun_type='batch' and accset_final_flag='Y') then 1
              when (prun_type='adhoc' and adhoc_flag='Y' and cust_ac_no=wproces.pr_cont_adhoc)then 1
@@ -911,9 +911,9 @@ if prun_type='adhoc' then
     raise exceptie;
   end;
 
-  fcbov.Global.PR_INIT(wbranch_code, 'SYSTEM');
+  FCUBS.Global.PR_INIT(wbranch_code, 'SYSTEM');
 
-  update fcbov.STTM_CUST_ACCOUNT
+  update FCUBS.STTM_CUST_ACCOUNT
   set last_statement_no=wstmt_no,
   last_generation_date=wproces.pr_bank_date
   where cust_ac_no=wproces.pr_cont_adhoc;

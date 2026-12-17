@@ -736,7 +736,7 @@ public class FEE_REPORTS {
                                         "							where acc =t.acc AND PROD = T.PROD AND TO_DT=T.TO_DT " + //modificat VALUE_DATE=T.VALUE_DATE CPRD-9352 // --modificat 21.07.2021 - CPRD-3190 ---FROM_DT=T.FROM_DT AND TO_DT=T.TO_DT
                                         "							group by acc,PROD,TO_DT) " + // --modificat 21.07.2021 - CPRD-3190 ---FROM_DT,TO_DT) "+ //adaugat 30.06.2021 pentru CPRD-3190
                                         "							,1,T.brn,(SELECT distinct AC_BRANCH " + // CPRD-6974 Doru //+ stmt_brn_code_prec +"' ) "+ //adaugat 30.06.2021 pentru CPRD-3190
-                                        " FROM fcbov.ACVW_ALL_aC_ENTRIES " +
+                                        " FROM " + pschema_name + ".ACVW_ALL_AC_ENTRIES " +
                                         " WHERE AC_NO = ACC " +
                                         " AND MODULE = 'IC' " +
                                         " AND EVENT = 'ILIQ' " +
@@ -861,7 +861,7 @@ public class FEE_REPORTS {
                                         "							where acc =t.acc AND PROD = T.PROD AND TO_DT=T.TO_DT " + //modificat VALUE_DATE=T.VALUE_DATE CPRD-9352 // modificat 21.07.2021 - CPRD-3190 --FROM_DT=T.FROM_DT AND TO_DT=T.TO_DT
                                         "							group by acc,PROD,TO_DT) " + // modificat 21.07.2021 - CPRD-3190 --FROM_DT,TO_DT) "+ //adaugat 30.06.2021 pentru CPRD-3190
                                         "							,1,T.brn,(SELECT distinct AC_BRANCH " +  //CPRD-6974 Doru //+ stmt_brn_code_prec +"' ) "+ //adaugat 30.06.2021 pentru CPRD-3190
-                                        " FROM fcbov.ACVW_ALL_aC_ENTRIES " +
+                                        " FROM " + pschema_name + ".ACVW_ALL_AC_ENTRIES " +
                                         " WHERE AC_NO = ACC" +
                                         "  AND MODULE = 'IC'" +
                                         " AND EVENT = 'ILIQ'" +
