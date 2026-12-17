@@ -1,6 +1,7 @@
 package CSVREPORTS;
 
 import UTILS.Process;
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import oracle.jdbc.OracleCallableStatement;
 import oracle.jdbc.OracleTypes;
@@ -82,7 +83,7 @@ public class FEE_REPORTS_EOY {
           " WHERE a.status=1" +
           //" ORDER BY a.branch_code, a.account_number, t.fee_heading, t.product_description, t.trn_desc";
           " ) ORDER BY lf, branch_code, account_number, fee_heading, product_description, trn_desc";
-  private static final int pr_type = 10;
+  private static final int pr_type = 20;
   private static String newLine = "\r\n";
 
   public static void main(String[] args) {
@@ -324,6 +325,7 @@ public class FEE_REPORTS_EOY {
       pwLog.write(line);
       pwLog.flush();
       pwLog.close();
+      REPORT_UTILS.cleanup(connection, stmt, rs, pstmt);
       return;
     }
 
@@ -331,10 +333,11 @@ public class FEE_REPORTS_EOY {
       pwLog.flush();
       //todo LA UN MOMENT DAT POATE FI DOAR UN PROCES CU STATUS 3 IN TABEL
       try {
-        procese.add(REPORT_UTILS.getProcessToRun(connection, pr_type, processId));//todo processID e -1 sau dat, daca e -1, ia ultimul proces cu status 3, else ia fix procesu ala
-        if (procese.size() == 0) {
+        Process eoyProc = REPORT_UTILS.getProcessToRun(connection, pr_type, processId);
+        if (eoyProc == null) {
           throw new Exception("There are no processes to run right now");
         }
+        procese.add(eoyProc);
         //todo DACA ESTE PROCES BATCH CU REASION EOY
         System.out.println("Procesul=" + procese.get(0).toString());
 
@@ -364,7 +367,7 @@ public class FEE_REPORTS_EOY {
         bank_date = "null";
       }
       System.out.println(filePath);
-      filePath = filePath + datacurentaAnLunaZi + "_"+ processId + "_EOY" +(Integer.valueOf(procese.get(0).getBankDate().substring(0, 4)) - 1);//REPORT_UTILS.getPrevYear(connection, processId);
+      filePath = filePath + datacurentaAnLunaZi + "_"+ procese.get(0).getId() + "_EOY" +(Integer.valueOf(procese.get(0).getBankDate().substring(0, 4)) - 1);//REPORT_UTILS.getPrevYear(connection, processId);
       REPORT_UTILS.create_folder(filePath);//creez folderul pentru EOY
     //todo FISIERUL IN CARE SCRIE ( SE RECREAZA PT FIECARE STATEMENT SAU SCRIE CU APPEND)
     File outputFile = null;
@@ -372,11 +375,12 @@ public class FEE_REPORTS_EOY {
 
       try {
         if (pr.getStatus().equals("1")) {
-          String querry = "begin ? := fee_statements_pkg.accounts_set(?); end;";//face status 3
+          String querry = "begin ? := fee_statements_pkg_eoy.accounts_set(?); end;";//face status 3
           pstmt = null;
           pstmt = (OracleCallableStatement) connection.prepareCall(querry);
           pstmt.registerOutParameter(1, OracleTypes.VARCHAR);
           pstmt.setNUMBER(2, new NUMBER(pr.getId()));
+          pstmt.registerOutParameter(2, OracleTypes.NUMBER);
           pstmt.executeUpdate();
 
           String peroare = pstmt.getString(1);
@@ -404,6 +408,17 @@ public class FEE_REPORTS_EOY {
           REPORT_UTILS.updateProcessStatus(pr.getId(), 4, 0, null, connection);//pun statusul 4 la proces
           //todo Generare extrase
           ////////////////////////
+          int totalFeeEoy = -1;
+          try (Statement countStmt = connection.createStatement();
+               ResultSet countRs = countStmt.executeQuery("select count(*) from (" + sqlStmt + ")")) {
+            if (countRs.next()) {
+              totalFeeEoy = countRs.getInt(1);
+            }
+          } catch (SQLException ignored) {
+            totalFeeEoy = -1;
+          }
+          int completedFeeEoy = 0;
+          ProgressReporter.generationPhaseStart(totalFeeEoy, filePath);
           stmt = connection.createStatement();
           rs = stmt.executeQuery(sqlStmt);
           boolean are_statement = false;
@@ -780,6 +795,7 @@ public class FEE_REPORTS_EOY {
               //scrie detaliile de inceput pt statement
               //outputFile = new File(filePath, "SOFF_" + local_foreign + "_" + REPORT_UTILS.currentDateFileName() + "_" + REPORT_UTILS.currentDateLogName() + ".xml");
               outputFile = new File(filePath, file_name.replace("batch", local_foreign));//todo creaza new file (un fisier per cont) - VLAD 14.11.2024
+              ProgressReporter.generationFileStart(outputFile.getName(), filePath, account_number, completedFeeEoy, totalFeeEoy);
               raf = new RandomAccessFile(outputFile, "rw");
               fc = raf.getChannel();
               fl = fc.tryLock();
@@ -1076,6 +1092,7 @@ public class FEE_REPORTS_EOY {
             stmt2.close();
 
             nrStatements++;
+            completedFeeEoy++;
             if (!(fl == null)) {
               fl.release();//unlock file
             }
@@ -1085,7 +1102,12 @@ public class FEE_REPORTS_EOY {
             if (!(fc == null)) {
               fc.close();
             }
+            if (outputFile != null) {
+              ProgressReporter.generationFileDone(outputFile.getName(), filePath, account_number, -1,
+                  outputFile.exists() ? outputFile.length() : -1L, completedFeeEoy, totalFeeEoy);
+            }
           }
+          ProgressReporter.generationPhaseDone(completedFeeEoy, totalFeeEoy);
 
           //todo end of parcurs toate statements
 

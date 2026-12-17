@@ -1,6 +1,7 @@
 package CSVREPORTS;
 
 import UTILS.Process;
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import oracle.jdbc.OracleCallableStatement;
 import oracle.jdbc.OracleTypes;
@@ -220,7 +221,9 @@ public class VAT_INVOICING {
 
         }
         System.out.println(p.toString());
-        REPORT_UTILS.updateProcessStatus(p.getId(),4,0,null,connection);//CLASA IN PROCESARE
+        if (!"1".equals(p.getStatus())) {
+            REPORT_UTILS.updateProcessStatus(p.getId(),4,0,null,connection);//CLASA IN PROCESARE
+        }
         datacurenta = REPORT_UTILS.formatdata();
         pwLog.write("Info: Getting Bank Info " + " " + datacurenta + newLine);
         pwLog.flush();
@@ -299,7 +302,7 @@ public class VAT_INVOICING {
                     datacurenta= REPORT_UTILS.formatdata();
                     pwLog.write("Error: In vat_rep_pkg.prepare_statements, process id: "+p.getId()+" :"+peroare+" "+datacurenta+newLine);
                     pwLog.flush();
-                    throw new Exception(" In vat_rep_pkg.prepare_statements, process id: \"+p.getId()+\" :\"+peroare");
+                    throw new Exception(" In vat_rep_pkg.prepare_statements, process id: " + p.getId() + " :" + peroare);
                 }
                 else{
                     //todo Succes pachet 1
@@ -308,15 +311,31 @@ public class VAT_INVOICING {
                     pwLog.write("Info: Executed vat_rep_pkg.prepare_statements, process id: "+p.getId()+",  "+datacurenta+newLine);
                     pwLog.flush();
                     p.setStatus("3");//setez statusul 3 daca pachetul returneaza OK
+                    REPORT_UTILS.updateProcessStatus(p.getId(),4,0,null,connection);//CLASA IN PROCESARE
                 }
                 opstmt.close();
             }
             System.out.println("Incepe Generarea");
 
             pstmt1=connection.prepareStatement(sql);
+            int totalVatStatements = -1;
+            try (PreparedStatement countStmt = connection.prepareStatement(
+                    "select count(distinct stmt_id) from bv_vat_statements where process_id=? and status=1")) {
+                countStmt.setLong(1, p.getId());
+                try (ResultSet countRs = countStmt.executeQuery()) {
+                    if (countRs.next()) {
+                        totalVatStatements = countRs.getInt(1);
+                    }
+                }
+            } catch (SQLException ignored) {
+                totalVatStatements = -1;
+            }
+            int completedVatFiles = 0;
+            ProgressReporter.generationPhaseStart(totalVatStatements, filePath + p.getBankDate());
+
+            pstmt1.setFetchSize(500);
             pstmt1.setLong(1,p.getId());
             rs=pstmt1.executeQuery();
-            rs.setFetchSize(250);
 
             //alt mod de a scrie un xml
             DocumentBuilderFactory docFactory = DocumentBuilderFactory.newInstance();
@@ -371,8 +390,14 @@ public class VAT_INVOICING {
                         path=pathVATInvoices;
                     }
                     //generate_file
+                    String vatFileName = statement_prec.getCustNo() + "_" + (statement_prec.getInvType().equals("R") ? "FISCAL RECEIPT" : "VAT INVOICE").replaceAll(" ", "_") + "_" + String.valueOf(statement_prec.getInvRecptNo()) + "_" + REPORT_UTILS.currentDateLogName() + ".xml";
+                    ProgressReporter.generationFileStart(vatFileName, path, statement_prec.getCustNo(), completedVatFiles, totalVatStatements);
                     generateVatFile(connection,docBuilder,transformer,statement_prec,t,p.getBankDate(),path,
                             adresa);
+                    completedVatFiles++;
+                    File generatedVat = new File(path + vatFileName);
+                    ProgressReporter.generationFileDone(vatFileName, path, statement_prec.getCustNo(), t.size(),
+                            generatedVat.exists() ? generatedVat.length() : -1L, completedVatFiles, totalVatStatements);
                     t.clear();
                 }
                 //todo adauga tranzactii pt statement
@@ -402,21 +427,29 @@ public class VAT_INVOICING {
                 else{
                     path=pathVATInvoices;
                 }
+                String vatFileName = statement_prec.getCustNo() + "_" + (statement_prec.getInvType().equals("R") ? "FISCAL RECEIPT" : "VAT INVOICE").replaceAll(" ", "_") + "_" + String.valueOf(statement_prec.getInvRecptNo()) + "_" + REPORT_UTILS.currentDateLogName() + ".xml";
+                ProgressReporter.generationFileStart(vatFileName, path, statement_prec.getCustNo(), completedVatFiles, totalVatStatements);
                 generateVatFile(connection,docBuilder,transformer,statement_prec,t,p.getBankDate(),path,
                         adresa);
+                completedVatFiles++;
+                File generatedVat = new File(path + vatFileName);
+                ProgressReporter.generationFileDone(vatFileName, path, statement_prec.getCustNo(), t.size(),
+                        generatedVat.exists() ? generatedVat.length() : -1L, completedVatFiles, totalVatStatements);
                 t.clear();
             }
+            ProgressReporter.generationPhaseDone(completedVatFiles, totalVatStatements);
             //update statements cand termina tot
-            PreparedStatement pstmt=connection.prepareStatement(updateStatement2);
-            pstmt.setLong(1,p.getId());
-            pstmt.executeUpdate();
-            pstmt.close();
+            try (PreparedStatement pstmt = connection.prepareStatement(updateStatement2)) {
+                pstmt.setLong(1, p.getId());
+                pstmt.executeUpdate();
+            }
             connection.commit();
 
             REPORT_UTILS.updateProcessStatus(p.getId(), 10, 0,null, connection);
             datacurenta = REPORT_UTILS.formatdata();
             pwLog.write("Info: Done " + " " + datacurenta + newLine);
             pwLog.flush();
+            pwLog.close();
             REPORT_UTILS.packageFiles("VAT",filePath+p.getBankDate(),"BATCH");
             System.out.println("DONE");
             REPORT_UTILS.cleanup(connection, stmt, rs, opstmt);

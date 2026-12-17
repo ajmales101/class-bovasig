@@ -1,0 +1,8 @@
+--------------------------------------------------------
+--  Constraints for Table BV_RUN_ONLINE_LOG
+--------------------------------------------------------
+
+  ALTER TABLE "BOVASIG"."BV_RUN_ONLINE_LOG" MODIFY ("LG_ID" NOT NULL ENABLE);
+  ALTER TABLE "BOVASIG"."BV_RUN_ONLINE_LOG" MODIFY ("LG_PROCES" NOT NULL ENABLE);
+  ALTER TABLE "BOVASIG"."BV_RUN_ONLINE_LOG" MODIFY ("LG_BANK_DATE" NOT NULL ENABLE);
+  ALTER TABLE "BOVASIG"."BV_RUN_ONLINE_LOG" MODIFY ("LG_DESC" NOT NULL ENABLE);

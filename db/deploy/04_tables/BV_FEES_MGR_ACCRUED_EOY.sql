@@ -1,0 +1,30 @@
+--------------------------------------------------------
+--  DDL for Table BV_FEES_MGR_ACCRUED_EOY
+--------------------------------------------------------
+
+  CREATE TABLE "BOVASIG"."BV_FEES_MGR_ACCRUED_EOY" 
+   (	"CUST_AC_NO" VARCHAR2(35 BYTE), 
+	"BRANCH_CODE" VARCHAR2(3 BYTE), 
+	"MGR_ACCRUED_DR_INTRT" NUMBER, 
+	"MGR_ACCRUED_CR_INTRT" NUMBER, 
+	"MGR_IN_STMT_FLAG" VARCHAR2(1 BYTE), 
+	"STMT_NUMBER" NUMBER, 
+	"STMT_DATE" DATE, 
+	"CREATED_BY" VARCHAR2(100 BYTE), 
+	"DATE_CREATED" DATE, 
+	"UPDATED_BY" VARCHAR2(100 BYTE), 
+	"DATE_UPDATED" DATE
+   ) SEGMENT CREATION IMMEDIATE 
+  PCTFREE 10 PCTUSED 40 INITRANS 1 MAXTRANS 255 
+ NOCOMPRESS LOGGING
+  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645
+  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1
+  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)
+  TABLESPACE "BOVASIG" ;
+
+   COMMENT ON COLUMN "BOVASIG"."BV_FEES_MGR_ACCRUED_EOY"."MGR_IN_STMT_FLAG" IS 'este Y daca s-a afisat pe extras dobanda acumulata inainte de migrare, initial este N';
+   COMMENT ON COLUMN "BOVASIG"."BV_FEES_MGR_ACCRUED_EOY"."STMT_NUMBER" IS 'numarul extrasului pe care s-a afisat dobanda acumulata (initial e null)';
+   COMMENT ON COLUMN "BOVASIG"."BV_FEES_MGR_ACCRUED_EOY"."STMT_DATE" IS 'data cand s-a afisat pe extras dobanda acumulata (initial e null)';
+   COMMENT ON COLUMN "BOVASIG"."BV_FEES_MGR_ACCRUED_EOY"."DATE_CREATED" IS 'data cand se pune contul in tabel';
+   COMMENT ON COLUMN "BOVASIG"."BV_FEES_MGR_ACCRUED_EOY"."DATE_UPDATED" IS 'data cand se seteaza stmt_number si stmt_date';
+   COMMENT ON TABLE "BOVASIG"."BV_FEES_MGR_ACCRUED_EOY"  IS 'contine dobanzile acumulate inainte de migrare';

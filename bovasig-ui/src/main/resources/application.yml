@@ -1,0 +1,97 @@
+server:
+  port: ${BOVASIG_UI_PORT:8085}
+  servlet:
+    session:
+      cookie:
+        name: BOVASIG_SESSION
+        http-only: true
+        same-site: lax
+
+spring:
+  application:
+    name: bovasig-ui
+  profiles:
+    default: mock
+  quartz:
+    job-store-type: memory
+    auto-startup: true
+    properties:
+      org.quartz.scheduler.instanceName: BOVASIG_SCHEDULER
+      org.quartz.threadPool.threadCount: 8
+      org.quartz.jobStore.misfireThreshold: 60000
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+bovasig:
+  environment: ${BOVASIG_ENV:GSIT}
+  java-executable: ${BOVASIG_JAVA_BIN:java}
+  jar-path: ${BOVASIG_JAR:../target/class-bovasig.jar}
+  working-dir: ${BOVASIG_WORK_DIR:..}
+  max-log-lines-per-job: 2000
+  mock-job-execution: true
+  quartz:
+    # Set to true (or env BOVASIG_QUARTZ_AUTO_START=true) to run enabled Quartz schedules automatically on startup.
+    # Kept false by default so it won't collide with existing Linux crontab during cutover.
+    auto-start-schedules: ${BOVASIG_QUARTZ_AUTO_START:false}
+    jobs:
+      - name: EOD_PROCESS_HANDLER_JOB
+        job-key: eod-handler
+        cron: "${BOVASIG_CRON_EOD:0 */2 * * * ?}"
+        environment: ${BOVASIG_ENV:GSIT}
+        mode: ""
+        high-memory: false
+        block-during-eod: false
+        enabled: true
+        replaces-cron-script: scripts/EOD_Cron.sh
+      - name: ADHOC_CASA_XMLBOV_JOB
+        job-key: xml-bov
+        cron: "${BOVASIG_CRON_ADHOC_CASA:0 * * * * ?}"
+        environment: ${BOVASIG_ENV:GSIT}
+        mode: adhoc
+        high-memory: false
+        block-during-eod: true
+        enabled: true
+        replaces-cron-script: scripts/XmlBov_Adhoc_Cron.sh (XmlBOV)
+      - name: ADHOC_FEE_REPORTS_JOB
+        job-key: fee-reports
+        cron: "${BOVASIG_CRON_ADHOC_FEE:0 * * * * ?}"
+        environment: ${BOVASIG_ENV:GSIT}
+        mode: adhoc
+        high-memory: false
+        block-during-eod: true
+        enabled: true
+        replaces-cron-script: scripts/XmlBov_Adhoc_Cron.sh (FEE_REPORTS)
+      - name: ADHOC_LOAN_STATEMENTS_JOB
+        job-key: loan-statements
+        cron: "${BOVASIG_CRON_ADHOC_LOAN:0 * * * * ?}"
+        environment: ${BOVASIG_ENV:GSIT}
+        mode: adhoc
+        high-memory: false
+        block-during-eod: true
+        enabled: true
+        replaces-cron-script: scripts/XmlBov_Adhoc_Cron.sh (LoanStatements)
+  cors-allowed-origins:
+    - http://localhost:5173
+    - http://127.0.0.1:5173
+  users:
+    - username: admin
+      password: ${BOVASIG_ADMIN_PASS:admin123}
+      display-name: BOVASIG Administrator
+      roles: [ADMIN, OPERATOR, VIEWER]
+    - username: operator
+      password: ${BOVASIG_OPERATOR_PASS:operator123}
+      display-name: Operations Runner
+      roles: [OPERATOR, VIEWER]
+    - username: viewer
+      password: ${BOVASIG_VIEWER_PASS:viewer123}
+      display-name: Read-Only Monitor
+      roles: [VIEWER]

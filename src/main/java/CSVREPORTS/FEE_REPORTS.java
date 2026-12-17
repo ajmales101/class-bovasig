@@ -1,6 +1,7 @@
 package CSVREPORTS;
 
 import UTILS.Process;
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import oracle.jdbc.OracleCallableStatement;
 import oracle.jdbc.OracleTypes;
@@ -487,10 +488,11 @@ public class FEE_REPORTS {
             pwLog.flush();
             //todo LA UN MOMENT DAT POATE FI DOAR UN PROCES CU STATUS 3 IN TABEL
             try {
-                procese.add(REPORT_UTILS.getProcessToRun(connection, pr_type, processId));//todo processID e -1 sau dat, daca e -1, ia ultimul proces cu status 3, else ia fix procesu ala
-                if (procese.size() == 0) {
+                Process batchProc = REPORT_UTILS.getProcessToRun(connection, pr_type, processId);
+                if (batchProc == null) {
                     throw new Exception("There are no processes to run right now");
                 }
+                procese.add(batchProc);
                 //todo DACA ESTE PROCES BATCH CU REASION EOY
                 System.out.println("Procesul=" + procese.get(0).toString());
                 if (procese.get(0).getReason().equals("EOY")) {
@@ -551,6 +553,7 @@ public class FEE_REPORTS {
                     pstmt = (OracleCallableStatement) connection.prepareCall(querry);
                     pstmt.registerOutParameter(1, OracleTypes.VARCHAR);
                     pstmt.setNUMBER(2, new NUMBER(pr.getId()));
+                    pstmt.registerOutParameter(2, OracleTypes.NUMBER);
                     pstmt.executeUpdate();
 
                     String peroare = pstmt.getString(1);
@@ -585,6 +588,17 @@ public class FEE_REPORTS {
                     REPORT_UTILS.updateProcessStatus(pr.getId(), 4, 0, null, connection);//pun statusul 4 la proces
                     //todo Generare extrase
                     ////////////////////////
+                    int totalFeeStatements = -1;
+                    try (Statement countStmt = connection.createStatement();
+                         ResultSet countRs = countStmt.executeQuery("select count(*) from (" + sqlStmt + ")")) {
+                        if (countRs.next()) {
+                            totalFeeStatements = countRs.getInt(1);
+                        }
+                    } catch (SQLException ignored) {
+                        totalFeeStatements = -1;
+                    }
+                    int completedFeeFiles = 0;
+                    ProgressReporter.generationPhaseStart(totalFeeStatements, filePath);
                     stmt = connection.createStatement();
                     rs = stmt.executeQuery(sqlStmt);
                     boolean are_statement = false;
@@ -950,11 +964,11 @@ public class FEE_REPORTS {
                                 }
 
                                 if (!isEOY) {
-                                    String cmdUpdate2 = "update bv_fees_statements a set a.status=3 where status=2 and fees_id=" + fees_id;//account_number=" + stmt_ac_no_prec + " and fees_file_name='" + file_name + "'";
-                                    stmt2 = connection.prepareStatement(cmdUpdate2);
-                                    stmt2.executeUpdate();
+                                    try (PreparedStatement updStmt = connection.prepareStatement("update bv_fees_statements a set a.status=3 where status=2 and fees_id=?")) {
+                                        updStmt.setLong(1, fees_id);
+                                        updStmt.executeUpdate();
+                                    }
                                     connection.commit();
-                                    stmt2.close();
                                 }
                                 nrStatements++;
                                 if (!isEOY) {
@@ -1103,16 +1117,16 @@ public class FEE_REPORTS {
                                     break;
                             }
                             if (!isEOY) {
-                                //todo batch?
-                                String cmdUpdate1 = "update bv_fees_statements a set a.status=2 where status=1 and fees_id=" + fees_id;//account_number=" + account_number + " and fees_file_name='" + file_name + "'";
-                                stmt2 = connection.prepareStatement(cmdUpdate1);
-                                stmt2.executeUpdate();
+                                try (PreparedStatement updStmt = connection.prepareStatement("update bv_fees_statements a set a.status=2 where status=1 and fees_id=?")) {
+                                    updStmt.setLong(1, fees_id);
+                                    updStmt.executeUpdate();
+                                }
                                 connection.commit();
-                                stmt2.close();//todo de modificat in satements si commit mai rar
                             }
 
                             if (ptip.equals("adhoc")) {
                                 outputFile = new File(filePath, file_name);//todo creaza new file (un fisier per cont)
+                                ProgressReporter.generationFileStart(outputFile.getName(), filePath, account_number, completedFeeFiles, totalFeeStatements);
                                 raf = new RandomAccessFile(outputFile, "rw");
                                 fc = raf.getChannel();
                                 fl = fc.tryLock();
@@ -1139,11 +1153,15 @@ public class FEE_REPORTS {
                                         fl = fc.tryLock();//lock file
                                         nrStatements = 0;
                                     }
+                                    if (outputFile != null) {
+                                        ProgressReporter.generationFileStart(outputFile.getName(), filePath, account_number, completedFeeFiles, totalFeeStatements);
+                                    }
 
                                     //o sa scrie cu append
                                 } else {
                                     //todo UN FISIER PER CONT ( EOD)
                                     outputFile = new File(filePath + STMT_DEL_METHOD + "/", file_name);//todo creaza new file (un fisier per cont)
+                                    ProgressReporter.generationFileStart(STMT_DEL_METHOD + "/" + file_name, filePath, account_number, completedFeeFiles, totalFeeStatements);
                                     raf = new RandomAccessFile(outputFile, "rw");
                                     fc = raf.getChannel();
                                     fl = fc.tryLock();
@@ -1565,22 +1583,22 @@ public class FEE_REPORTS {
 
 
                         if (!isEOY) {
-                            String cmdUpdate2 = "update bv_fees_statements a set a.status=3 where status=2 and fees_id=" + fees_id; //account_number=" + account_number + " and fees_file_name='" + file_name + "'";
-                            stmt2 = connection.prepareStatement(cmdUpdate2);
-                            stmt2.executeUpdate();
+                            try (PreparedStatement updStmt = connection.prepareStatement("update bv_fees_statements a set a.status=3 where status=2 and fees_id=?")) {
+                                updStmt.setLong(1, fees_id);
+                                updStmt.executeUpdate();
+                            }
                             connection.commit();
-                            stmt2.close();
                         } else {
-                            String cmdUpdate2 = "update bv_fees_statements a set a.status=3 where status=1";
-                            stmt2 = connection.prepareStatement(cmdUpdate2);
-                            stmt2.executeUpdate();
+                            try (PreparedStatement updStmt = connection.prepareStatement("update bv_fees_statements a set a.status=3 where status=1")) {
+                                updStmt.executeUpdate();
+                            }
                             connection.commit();
-                            stmt2.close();
                             //TODO #### INCHIDE ROOT LAST STAMENT EOY
                             fc.write(str_to_bb(String.format("</Statements>\r\n"), Charset.defaultCharset()));//schimbat 1/12/2021
                         }
 
                         nrStatements++;
+                        completedFeeFiles++;
                         if (!(fl == null)) {
                             fl.release();//unlock file
                         }
@@ -1590,7 +1608,15 @@ public class FEE_REPORTS {
                         if (!(fc == null)) {
                             fc.close();
                         }
+                        if (outputFile != null) {
+                            String reportedName = (!ptip.equals("adhoc") && !isEOY)
+                                    ? (STMT_DEL_METHOD + "/" + outputFile.getName())
+                                    : outputFile.getName();
+                            ProgressReporter.generationFileDone(reportedName, filePath, account_number, -1,
+                                    outputFile.exists() ? outputFile.length() : -1L, completedFeeFiles, totalFeeStatements);
+                        }
                     }
+                    ProgressReporter.generationPhaseDone(completedFeeFiles, totalFeeStatements);
 
                     //todo end of parcurs toate statements
 
@@ -1644,7 +1670,6 @@ public class FEE_REPORTS {
         REPORT_UTILS.cleanup(connection, stmt, rs, pstmt);//curata resurse
         pwLog.write("Done! " + REPORT_UTILS.formatdata() + newLine);
         pwLog.flush();
-        pwLog.close();
 
         if (ptip.equals("batch") && !isEOY) { /////modificat 11.10.2021 -> nu mai apelez pentru EOY
             System.out.println("CALLING PACKAGE FILES!!");

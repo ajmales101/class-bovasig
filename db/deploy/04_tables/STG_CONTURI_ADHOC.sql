@@ -1,0 +1,27 @@
+--------------------------------------------------------
+--  DDL for Table STG_CONTURI_ADHOC
+--------------------------------------------------------
+
+  CREATE TABLE "BOVASIG"."STG_CONTURI_ADHOC" 
+   (	"IDPROCES" NUMBER, 
+	"CONT_ADHOC" VARCHAR2(20 BYTE), 
+	"BRANCH_CODE" VARCHAR2(3 BYTE), 
+	"REASON" VARCHAR2(20 BYTE), 
+	"STATUS" VARCHAR2(1 BYTE), 
+	"DESCRIERE" VARCHAR2(255 BYTE), 
+	"SEQ_NO" NUMBER, 
+	"BANK_DATE" DATE, 
+	"DATE_CREATED" DATE, 
+	"CREATED_BY" VARCHAR2(100 BYTE)
+   ) SEGMENT CREATION IMMEDIATE 
+  PCTFREE 10 PCTUSED 40 INITRANS 1 MAXTRANS 255 
+ NOCOMPRESS LOGGING
+  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645
+  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1
+  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)
+  TABLESPACE "USERS" ;
+
+   COMMENT ON COLUMN "BOVASIG"."STG_CONTURI_ADHOC"."REASON" IS 'Customer sau Internal Purpose sau reason din tabela de pe flex';
+   COMMENT ON COLUMN "BOVASIG"."STG_CONTURI_ADHOC"."STATUS" IS 'U, E sau P';
+   COMMENT ON COLUMN "BOVASIG"."STG_CONTURI_ADHOC"."DESCRIERE" IS 'se completeaza daca apare eroare/ daca un cont a mai avut extras pt data bancara curenta';
+   COMMENT ON TABLE "BOVASIG"."STG_CONTURI_ADHOC"  IS 'tabel ce contine conturi adhoc, rulez pachetul pentru toate conturile din tabelul acesta';

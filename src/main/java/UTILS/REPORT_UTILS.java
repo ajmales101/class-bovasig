@@ -52,7 +52,7 @@ public class REPORT_UTILS {
         if (pr_id == -1) {
             //ia un proces cu pachetul rulat ( La un moment dat poate fi un singur proces care nu e finalizat in tabel)
             //ia un proces cu pachetul rulat ( La un moment dat poate fi un singur proces care nu e finalizat in tabel)
-            sql = "SELECT pr_id, " +
+            sql = "SELECT * FROM (SELECT pr_id, " +
                     " pr_type, " +
                     " pr_status, " +
                     " to_char(pr_bank_date,'yyyymmdd') as pr_bank_date, " +
@@ -64,7 +64,7 @@ public class REPORT_UTILS {
                     " pr_cont_adhoc, " +
                     " pr_reason, " +
                     " pr_branch, " +
-                    " pr_run_type FROM BV_PROCESSES where PR_TYPE=? and PR_STATUS=3  and rownum=1 ORDER BY PR_DATE_CREATED";
+                    " pr_run_type FROM BV_PROCESSES where PR_TYPE=? and PR_STATUS=3 ORDER BY PR_DATE_CREATED) WHERE rownum=1";
 
         } else {//Daca se da pr_id
             sql = "SELECT pr_id, " +
@@ -81,23 +81,20 @@ public class REPORT_UTILS {
                     " pr_branch, " +
                     " pr_run_type FROM BV_PROCESSES where PR_ID=?";
         }
-        pstmt = connection.prepareStatement(sql);
-        if (pr_id == -1) {
-            pstmt.setInt(1, pr_type);
-        } else {
-            pstmt.setLong(1, pr_id);
-        }
-        rs = pstmt.executeQuery();
-        if (!rs.next()) {
-            pstmt.close();
-            rs.close();
-            return null;
-        } else {
-            p = new Process(rs.getLong("PR_ID"), rs.getString("PR_BANK_DATE"), rs.getString("PR_STATUS"), rs.getString("PR_TYPE"), rs.getInt("PR_ERRORS"),
-                    rs.getString("PR_STARTED"), rs.getString("PR_ENDED"), rs.getString("PR_BRANCH"), rs.getString("PR_CONT_ADHOC"), rs.getString("PR_REASON"), rs.getString("PR_RUN_TYPE"));
-            pstmt.close();
-            rs.close();
-            return p;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            if (pr_id == -1) {
+                ps.setInt(1, pr_type);
+            } else {
+                ps.setLong(1, pr_id);
+            }
+            try (ResultSet r = ps.executeQuery()) {
+                if (!r.next()) {
+                    return null;
+                }
+                p = new Process(r.getLong("PR_ID"), r.getString("PR_BANK_DATE"), r.getString("PR_STATUS"), r.getString("PR_TYPE"), r.getInt("PR_ERRORS"),
+                        r.getString("PR_STARTED"), r.getString("PR_ENDED"), r.getString("PR_BRANCH"), r.getString("PR_CONT_ADHOC"), r.getString("PR_REASON"), r.getString("PR_RUN_TYPE"));
+                return p;
+            }
         }
     }
 
@@ -105,11 +102,7 @@ public class REPORT_UTILS {
     public static Process verifyProcessToRun(Connection connection, int pr_type, long pr_id) throws SQLException { //CREQ-871 Doru
 
         Process p = null;
-        PreparedStatement pstmt;
-        ResultSet rs;
-        String sql = "";
-
-            sql = "SELECT pr_id, " +
+        String sql = "SELECT pr_id, " +
                     " pr_type, " +
                     " pr_status, " +
                     " to_char(pr_bank_date,'yyyymmdd') as pr_bank_date, " +
@@ -123,20 +116,16 @@ public class REPORT_UTILS {
                     " pr_branch, " +
                     " pr_run_type FROM BV_PROCESSES where PR_ID=?";
 
-        pstmt = connection.prepareStatement(sql);
-        pstmt.setLong(1, pr_id);
-
-        rs = pstmt.executeQuery();
-        if (!rs.next()) {
-            pstmt.close();
-            rs.close();
-            return null;
-        } else {
-            p = new Process(rs.getLong("PR_ID"), rs.getString("PR_BANK_DATE"), rs.getString("PR_STATUS"), rs.getString("PR_TYPE"), rs.getInt("PR_ERRORS"),
-                    rs.getString("PR_STARTED"), rs.getString("PR_ENDED"), rs.getString("PR_BRANCH"), rs.getString("PR_CONT_ADHOC"), rs.getString("PR_REASON"), rs.getString("PR_RUN_TYPE"));
-            pstmt.close();
-            rs.close();
-            return p;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, pr_id);
+            try (ResultSet r = ps.executeQuery()) {
+                if (!r.next()) {
+                    return null;
+                }
+                p = new Process(r.getLong("PR_ID"), r.getString("PR_BANK_DATE"), r.getString("PR_STATUS"), r.getString("PR_TYPE"), r.getInt("PR_ERRORS"),
+                        r.getString("PR_STARTED"), r.getString("PR_ENDED"), r.getString("PR_BRANCH"), r.getString("PR_CONT_ADHOC"), r.getString("PR_REASON"), r.getString("PR_RUN_TYPE"));
+                return p;
+            }
         }
     }
 
@@ -302,26 +291,27 @@ public class REPORT_UTILS {
 
     //todo functie care face cleanup
     public static void cleanup(Connection con, Statement s, ResultSet r, OracleCallableStatement pstmt) {
-        try {
-            if (con != null) {
-                con.close();
-            }
-            if (s != null) {
-                s.close();
-            }
-            if (pstmt != null) {
-                pstmt.close();
-            }
-            if (r != null) {
-                r.close();
-            }
-        } catch (Exception ignored) {
+        if (r != null) {
+            try { r.close(); } catch (Exception ignored) {}
+        }
+        if (pstmt != null) {
+            try { pstmt.close(); } catch (Exception ignored) {}
+        }
+        if (s != null) {
+            try { s.close(); } catch (Exception ignored) {}
+        }
+        if (con != null) {
+            try { con.close(); } catch (Exception ignored) {}
         }
     }
 
     public static void golesteDirector(String pathDirector, String dontDelete) throws Exception {
         File dir = new File(pathDirector);
-        for (File file : dir.listFiles()) {
+        File[] files = dir.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
             if (!file.isDirectory() && !file.getName().equals(dontDelete))//CORONA_FILES.LOG
                 file.delete();
         }
@@ -368,16 +358,13 @@ public class REPORT_UTILS {
 
     public static String getSchemaName(Connection connection) throws Exception {
         String sqlSCHEMA_NAME = "select schema_name from bovsecurity.bv_system_parameters where type='FCUBE'";
-        Statement stmt = null;
-        ResultSet rs = null;
         String schemaName = null;
-        stmt = connection.createStatement();
-        rs = stmt.executeQuery(sqlSCHEMA_NAME);
-        while (rs.next()) {
-            schemaName = rs.getString(1);
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery(sqlSCHEMA_NAME)) {
+            while (rs.next()) {
+                schemaName = rs.getString(1);
+            }
         }
-        rs.close();
-        stmt.close();
         if (schemaName == null) {
             throw new Exception("Schema name is null!");
         }
@@ -386,21 +373,19 @@ public class REPORT_UTILS {
 
     //todo preia adresa unei banci
     public static LinkedHashMap<String, String> getAdresaBanca(Connection connection) throws Exception {
-        Statement stmt = connection.createStatement();
         LinkedHashMap<String, String> adresa = new LinkedHashMap<>();//pastreaza ordinea
-        ResultSet rs;
-        rs = stmt.executeQuery("select pr_valoare1_EN, pr_valoare2_EN from bv_parametrii where pr_nume='BANK_ADDRESS' order by pr_id");
-        while (rs.next()) {
-            adresa.put(rs.getString(2), rs.getString(1));
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery("select pr_valoare1_EN, pr_valoare2_EN from bv_parametrii where pr_nume='BANK_ADDRESS' order by pr_id")) {
+            while (rs.next()) {
+                adresa.put(rs.getString(2), rs.getString(1));
+            }
         }
         return adresa;
     }
 
     //todo se ruleaza doar pentru procesele EOD
     public static ArrayList<Process> getProcessesToRunEOD(Connection connection) throws SQLException {
-        ArrayList<Process> proceseDeRulat = new ArrayList();
-        PreparedStatement pstmt;
-        ResultSet rs;
+        ArrayList<Process> proceseDeRulat = new ArrayList<>();
         //poate sa fie maxim 1 proces de un tip cu status 3
         String sql = "SELECT pr_id, " +
                 " pr_type, " +
@@ -416,33 +401,27 @@ public class REPORT_UTILS {
                 " pr_branch, " +
                 " pr_run_type FROM BV_PROCESSES where PR_STATUS=3 and PR_REASON='EOD' and exists " + //ia procese doar daca s-a terminat is_eod
                 " (select rl.lg_bank_date from bv_run_log rl inner join bv_sttm_dates d on rl.lg_bank_date=d.prev_working_day and rl.lg_desc='End' and rl.lg_program='is_eod') ORDER BY PR_DATE_CREATED";//todo 3=pachet executat
-        pstmt = connection.prepareStatement(sql);
-        rs = pstmt.executeQuery();
-        while (rs.next()) {
-            Process p = new Process(rs.getLong("PR_ID"), rs.getString("PR_BANK_DATE"), rs.getString("PR_STATUS"), rs.getString("PR_TYPE"), rs.getInt("PR_ERRORS"),
-                    rs.getString("PR_STARTED"), rs.getString("PR_ENDED"), rs.getString("PR_BRANCH"), rs.getString("PR_CONT_ADHOC"), rs.getString("PR_REASON"), rs.getString("PR_RUN_TYPE"));
-            proceseDeRulat.add(p);
+        try (PreparedStatement pstmt = connection.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                Process p = new Process(rs.getLong("PR_ID"), rs.getString("PR_BANK_DATE"), rs.getString("PR_STATUS"), rs.getString("PR_TYPE"), rs.getInt("PR_ERRORS"),
+                        rs.getString("PR_STARTED"), rs.getString("PR_ENDED"), rs.getString("PR_BRANCH"), rs.getString("PR_CONT_ADHOC"), rs.getString("PR_REASON"), rs.getString("PR_RUN_TYPE"));
+                proceseDeRulat.add(p);
+            }
         }
-        pstmt.close();
-        rs.close();
         return proceseDeRulat;
     }
 
     public static String getPrevBankDate(Connection conn, String schema_name) throws SQLException {
         String bank_date = "";
-        Statement stmt = null;
-        ResultSet rs = null;
-
         String sqlBankDate = "select to_char(d.prev_working_day,'yyyymmdd') as bank_date from " + schema_name + ".sttm_dates d inner join bovsecurity.bv_system_parameters s on d.branch_code=s.ho_branch_code ";
 
-        stmt = conn.createStatement();
-        rs = stmt.executeQuery(sqlBankDate);
-        while (rs.next()) {
-            bank_date = rs.getString(1);
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sqlBankDate)) {
+            while (rs.next()) {
+                bank_date = rs.getString(1);
+            }
         }
-        stmt.close();
-        rs.close();
-
         return bank_date;
     }
 
@@ -584,13 +563,25 @@ public class REPORT_UTILS {
             return;
         }
 
+        // Pre-scan all subfolders to calculate exact total files for concatenation progress
+        java.util.LinkedHashMap<String, ArrayList<String>> filesBySubfolder = new java.util.LinkedHashMap<>();
+        int totalFilesToConcat = 0;
+        for (String subfolder : pathSubfoldere) {
+            ArrayList<String> subFiles = new ArrayList<>();
+            File sdirScan = new File(subfolder);
+            parcurgereFisiereXml(".*\\.xml", sdirScan, subFiles);
+            filesBySubfolder.put(subfolder, subFiles);
+            totalFilesToConcat += subFiles.size();
+        }
+        int totalCompletedConcat = 0;
+        ProgressReporter.concatenationPhaseStart("ALL", totalFilesToConcat, -1, path);
+
         for (String subfolder : pathSubfoldere) {
 
             System.out.println("Path Folder:" + subfolder);
-            ArrayList<String> pathfisieree = new ArrayList<>();
+            ArrayList<String> pathfisieree = filesBySubfolder.getOrDefault(subfolder, new ArrayList<>());
             File sdir = new File(subfolder);
-            //toate fisierele xml din subfolderul ala
-            parcurgereFisiereXml(".*\\.xml", sdir, pathfisieree);
+            String subdirName = sdir.getName();
 
             data = new SimpleDateFormat("yyyyMMddHHmmss").format(date);
 
@@ -600,6 +591,12 @@ public class REPORT_UTILS {
             nrStatementsTermForeign = 0;
             nrStatementsOtherLocal = 0;
             nrStatementsOtherForeign = 0;
+            int batchFilesCasaLocal = 0;
+            int batchFilesCasaForeign = 0;
+            int batchFilesTermLocal = 0;
+            int batchFilesTermForeign = 0;
+            int batchFilesOtherLocal = 0;
+            int batchFilesOtherForeign = 0;
 
 
             rafCasaLocal = null;
@@ -646,8 +643,16 @@ public class REPORT_UTILS {
                                         if (!(fcCasaLocal == null)) {
                                             fcCasaLocal.close();
                                         }
+                                        if (outputFileCasaLocale != null) {
+                                            ProgressReporter.concatenationBatchDone(outputFileCasaLocale.getName(), subdirName, "LOCAL", "casa_batch",
+                                                    batchFilesCasaLocal, outputFileCasaLocale.exists() ? outputFileCasaLocale.length() : -1L,
+                                                    totalCompletedConcat, totalFilesToConcat);
+                                        }
+                                        batchFilesCasaLocal = 0;
                                     }
                                     outputFileCasaLocale = new File(subfolder + "/", "CASA_" + runType + "_LOCAL_" + data + "_FILE" + nrFisiereCasaLocal + ".xml");
+                                    ProgressReporter.concatenationBatchStart(outputFileCasaLocale.getName(), subdirName, "LOCAL", "casa_batch",
+                                            -1, nrFisiereCasaLocal, -1, totalCompletedConcat, totalFilesToConcat);
                                     rafCasaLocal = new RandomAccessFile(outputFileCasaLocale, "rw");
                                     fcCasaLocal = rafCasaLocal.getChannel();
                                     flCasaLocal = fcCasaLocal.tryLock();//lock file
@@ -657,6 +662,7 @@ public class REPORT_UTILS {
                                 }
                                 //Append to new file, introduce statement in fisierul mare
                                 if (fcCasaLocal != null) {
+                                    ProgressReporter.concatenationFileStart(f.getName(), outputFileCasaLocale.getName(), subdirName, "LOCAL", totalCompletedConcat, totalFilesToConcat);
                                     FileReader fr = new FileReader(f.getAbsolutePath());
                                     BufferedReader br = new BufferedReader(fr);
                                     String s;
@@ -669,6 +675,9 @@ public class REPORT_UTILS {
                                     fr.close();
                                     br.close();
                                     nrStatementsCasaLocal++;
+                                    batchFilesCasaLocal++;
+                                    totalCompletedConcat++;
+                                    ProgressReporter.concatenationFileDone(f.getName(), outputFileCasaLocale.getName(), subdirName, "LOCAL", f.length(), totalCompletedConcat, totalFilesToConcat);
                                 }
                             }
 
@@ -687,8 +696,16 @@ public class REPORT_UTILS {
                                         if (!(fcCasaForeign == null)) {
                                             fcCasaForeign.close();
                                         }
+                                        if (outputFileCasaForeign != null) {
+                                            ProgressReporter.concatenationBatchDone(outputFileCasaForeign.getName(), subdirName, "FOREIGN", "casa_batch",
+                                                    batchFilesCasaForeign, outputFileCasaForeign.exists() ? outputFileCasaForeign.length() : -1L,
+                                                    totalCompletedConcat, totalFilesToConcat);
+                                        }
+                                        batchFilesCasaForeign = 0;
                                     }
                                     outputFileCasaForeign = new File(subfolder + "/", "CASA_" + runType + "_FOREIGN_" + data + "_FILE" + nrFisiereCasaForeign + ".xml");
+                                    ProgressReporter.concatenationBatchStart(outputFileCasaForeign.getName(), subdirName, "FOREIGN", "casa_batch",
+                                            -1, nrFisiereCasaForeign, -1, totalCompletedConcat, totalFilesToConcat);
                                     rafCasaForeign = new RandomAccessFile(outputFileCasaForeign, "rw");
                                     fcCasaForeign = rafCasaForeign.getChannel();
                                     flCasaForeign = fcCasaForeign.tryLock();//lock file
@@ -698,6 +715,7 @@ public class REPORT_UTILS {
                                 }
                                 //Append to new file, introduce statement in fisierul mare
                                 if (fcCasaForeign != null) {
+                                    ProgressReporter.concatenationFileStart(f.getName(), outputFileCasaForeign.getName(), subdirName, "FOREIGN", totalCompletedConcat, totalFilesToConcat);
                                     FileReader fr = new FileReader(f.getAbsolutePath());
                                     BufferedReader br = new BufferedReader(fr);
                                     String s;
@@ -710,6 +728,9 @@ public class REPORT_UTILS {
                                     fr.close();
                                     br.close();
                                     nrStatementsCasaForeign++;
+                                    batchFilesCasaForeign++;
+                                    totalCompletedConcat++;
+                                    ProgressReporter.concatenationFileDone(f.getName(), outputFileCasaForeign.getName(), subdirName, "FOREIGN", f.length(), totalCompletedConcat, totalFilesToConcat);
                                 }
                             }
                         } else if (f.getName().toUpperCase().contains("TERM")) {
@@ -729,8 +750,16 @@ public class REPORT_UTILS {
                                         if (!(fcTermLocal == null)) {
                                             fcTermLocal.close();
                                         }
+                                        if (outputFileTermLocal != null) {
+                                            ProgressReporter.concatenationBatchDone(outputFileTermLocal.getName(), subdirName, "LOCAL", "term_batch",
+                                                    batchFilesTermLocal, outputFileTermLocal.exists() ? outputFileTermLocal.length() : -1L,
+                                                    totalCompletedConcat, totalFilesToConcat);
+                                        }
+                                        batchFilesTermLocal = 0;
                                     }
                                     outputFileTermLocal = new File(subfolder + "/", "TERM_" + runType + "_LOCAL_" + data + "_FILE" + nrFisiereTermLocal + ".xml");
+                                    ProgressReporter.concatenationBatchStart(outputFileTermLocal.getName(), subdirName, "LOCAL", "term_batch",
+                                            -1, nrFisiereTermLocal, -1, totalCompletedConcat, totalFilesToConcat);
                                     rafTermLocal = new RandomAccessFile(outputFileTermLocal, "rw");
                                     fcTermLocal = rafTermLocal.getChannel();
                                     flTermLocal = fcTermLocal.tryLock();//lock file
@@ -741,6 +770,7 @@ public class REPORT_UTILS {
                                 }
                                 //Append to new file
                                 if (fcTermLocal != null) {
+                                    ProgressReporter.concatenationFileStart(f.getName(), outputFileTermLocal.getName(), subdirName, "LOCAL", totalCompletedConcat, totalFilesToConcat);
                                     FileReader fr = new FileReader(f.getAbsolutePath());
                                     BufferedReader br = new BufferedReader(fr);
                                     String s;
@@ -753,6 +783,9 @@ public class REPORT_UTILS {
                                     fr.close();
                                     br.close();
                                     nrStatementsTermLocal++;
+                                    batchFilesTermLocal++;
+                                    totalCompletedConcat++;
+                                    ProgressReporter.concatenationFileDone(f.getName(), outputFileTermLocal.getName(), subdirName, "LOCAL", f.length(), totalCompletedConcat, totalFilesToConcat);
                                 }
                             }
 
@@ -771,8 +804,16 @@ public class REPORT_UTILS {
                                         if (!(fcTermForeign == null)) {
                                             fcTermForeign.close();
                                         }
+                                        if (outputFileTermForeign != null) {
+                                            ProgressReporter.concatenationBatchDone(outputFileTermForeign.getName(), subdirName, "FOREIGN", "term_batch",
+                                                    batchFilesTermForeign, outputFileTermForeign.exists() ? outputFileTermForeign.length() : -1L,
+                                                    totalCompletedConcat, totalFilesToConcat);
+                                        }
+                                        batchFilesTermForeign = 0;
                                     }
                                     outputFileTermForeign = new File(subfolder + "/", "TERM_" + runType + "_FOREIGN_" + data + "_FILE" + nrFisiereTermForeign + ".xml");
+                                    ProgressReporter.concatenationBatchStart(outputFileTermForeign.getName(), subdirName, "FOREIGN", "term_batch",
+                                            -1, nrFisiereTermForeign, -1, totalCompletedConcat, totalFilesToConcat);
                                     rafTermForeign = new RandomAccessFile(outputFileTermForeign, "rw");
                                     fcTermForeign = rafTermForeign.getChannel();
                                     flTermForeign = fcTermForeign.tryLock();//lock file
@@ -783,6 +824,7 @@ public class REPORT_UTILS {
                                 }
                                 //Append to new file
                                 if (fcTermForeign != null) {
+                                    ProgressReporter.concatenationFileStart(f.getName(), outputFileTermForeign.getName(), subdirName, "FOREIGN", totalCompletedConcat, totalFilesToConcat);
                                     FileReader fr = new FileReader(f.getAbsolutePath());
                                     BufferedReader br = new BufferedReader(fr);
                                     String s;
@@ -795,6 +837,9 @@ public class REPORT_UTILS {
                                     fr.close();
                                     br.close();
                                     nrStatementsTermForeign++;
+                                    batchFilesTermForeign++;
+                                    totalCompletedConcat++;
+                                    ProgressReporter.concatenationFileDone(f.getName(), outputFileTermForeign.getName(), subdirName, "FOREIGN", f.length(), totalCompletedConcat, totalFilesToConcat);
                                 }
                             }
 
@@ -822,8 +867,16 @@ public class REPORT_UTILS {
                                     if (!(fcOtherLocal == null)) {
                                         fcOtherLocal.close();
                                     }
+                                    if (outputFileOtherLocal != null) {
+                                        ProgressReporter.concatenationBatchDone(outputFileOtherLocal.getName(), subdirName, "LOCAL", tipStatement.toLowerCase(),
+                                                batchFilesOtherLocal, outputFileOtherLocal.exists() ? outputFileOtherLocal.length() : -1L,
+                                                totalCompletedConcat, totalFilesToConcat);
+                                    }
+                                    batchFilesOtherLocal = 0;
                                 }
                                 outputFileOtherLocal = new File(subfolder + "/", tipStatement + "_" + runType + "_LOCAL_" + data + "_FILE" + nrFisiereOtherLocal + ".xml");
+                                ProgressReporter.concatenationBatchStart(outputFileOtherLocal.getName(), subdirName, "LOCAL", tipStatement.toLowerCase(),
+                                        -1, nrFisiereOtherLocal, -1, totalCompletedConcat, totalFilesToConcat);
                                 rafOtherLocal = new RandomAccessFile(outputFileOtherLocal, "rw");
                                 fcOtherLocal = rafOtherLocal.getChannel();
                                 flOtherLocal = fcOtherLocal.tryLock();//lock file
@@ -834,6 +887,7 @@ public class REPORT_UTILS {
                             }
 
                             if (fcOtherLocal != null) {
+                                ProgressReporter.concatenationFileStart(f.getName(), outputFileOtherLocal.getName(), subdirName, "LOCAL", totalCompletedConcat, totalFilesToConcat);
                                 FileReader fr = new FileReader(f.getAbsolutePath());
                                 BufferedReader br = new BufferedReader(fr);
                                 String s;
@@ -846,6 +900,9 @@ public class REPORT_UTILS {
                                 fr.close();
                                 br.close();
                                 nrStatementsOtherLocal++;
+                                batchFilesOtherLocal++;
+                                totalCompletedConcat++;
+                                ProgressReporter.concatenationFileDone(f.getName(), outputFileOtherLocal.getName(), subdirName, "LOCAL", f.length(), totalCompletedConcat, totalFilesToConcat);
                             }
                         } else if (localeFisier.equals("FOREIGN")) {
                             if (nrStatementsOtherForeign % 2000 == 0 || nrStatementsOtherForeign == 0) {
@@ -862,8 +919,16 @@ public class REPORT_UTILS {
                                     if (!(fcOtherForeign == null)) {
                                         fcOtherForeign.close();
                                     }
+                                    if (outputFileOtherForeign != null) {
+                                        ProgressReporter.concatenationBatchDone(outputFileOtherForeign.getName(), subdirName, "FOREIGN", tipStatement.toLowerCase(),
+                                                batchFilesOtherForeign, outputFileOtherForeign.exists() ? outputFileOtherForeign.length() : -1L,
+                                                totalCompletedConcat, totalFilesToConcat);
+                                    }
+                                    batchFilesOtherForeign = 0;
                                 }
                                 outputFileOtherForeign = new File(subfolder + "/", tipStatement + "_" + runType + "_FOREIGN_" + data + "_FILE" + nrFisiereOtherForeign + ".xml");
+                                ProgressReporter.concatenationBatchStart(outputFileOtherForeign.getName(), subdirName, "FOREIGN", tipStatement.toLowerCase(),
+                                        -1, nrFisiereOtherForeign, -1, totalCompletedConcat, totalFilesToConcat);
                                 rafOtherForeign = new RandomAccessFile(outputFileOtherForeign, "rw");
                                 fcOtherForeign = rafOtherForeign.getChannel();
                                 flOtherForeign = fcOtherForeign.tryLock();//lock file
@@ -874,6 +939,7 @@ public class REPORT_UTILS {
                             }
 
                             if (fcOtherForeign != null) {
+                                ProgressReporter.concatenationFileStart(f.getName(), outputFileOtherForeign.getName(), subdirName, "FOREIGN", totalCompletedConcat, totalFilesToConcat);
                                 FileReader fr = new FileReader(f.getAbsolutePath());
                                 BufferedReader br = new BufferedReader(fr);
                                 String s;
@@ -886,6 +952,9 @@ public class REPORT_UTILS {
                                 fr.close();
                                 br.close();
                                 nrStatementsOtherForeign++;
+                                batchFilesOtherForeign++;
+                                totalCompletedConcat++;
+                                ProgressReporter.concatenationFileDone(f.getName(), outputFileOtherForeign.getName(), subdirName, "FOREIGN", f.length(), totalCompletedConcat, totalFilesToConcat);
                             }
                         }
 
@@ -908,6 +977,11 @@ public class REPORT_UTILS {
                     if (!(fcCasaLocal == null)) {
                         fcCasaLocal.close();
                     }
+                    if (outputFileCasaLocale != null) {
+                        ProgressReporter.concatenationBatchDone(outputFileCasaLocale.getName(), subdirName, "LOCAL", "casa_batch",
+                                batchFilesCasaLocal, outputFileCasaLocale.exists() ? outputFileCasaLocale.length() : -1L,
+                                totalCompletedConcat, totalFilesToConcat);
+                    }
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
@@ -923,6 +997,11 @@ public class REPORT_UTILS {
                     }
                     if (!(fcCasaForeign == null)) {
                         fcCasaForeign.close();
+                    }
+                    if (outputFileCasaForeign != null) {
+                        ProgressReporter.concatenationBatchDone(outputFileCasaForeign.getName(), subdirName, "FOREIGN", "casa_batch",
+                                batchFilesCasaForeign, outputFileCasaForeign.exists() ? outputFileCasaForeign.length() : -1L,
+                                totalCompletedConcat, totalFilesToConcat);
                     }
                 } catch (IOException e) {
                     e.printStackTrace();
@@ -940,6 +1019,11 @@ public class REPORT_UTILS {
                     if (!(fcOtherLocal == null)) {
                         fcOtherLocal.close();
                     }
+                    if (outputFileOtherLocal != null) {
+                        ProgressReporter.concatenationBatchDone(outputFileOtherLocal.getName(), subdirName, "LOCAL", tipStatement.toLowerCase(),
+                                batchFilesOtherLocal, outputFileOtherLocal.exists() ? outputFileOtherLocal.length() : -1L,
+                                totalCompletedConcat, totalFilesToConcat);
+                    }
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
@@ -955,6 +1039,11 @@ public class REPORT_UTILS {
                     }
                     if (!(fcOtherForeign == null)) {
                         fcOtherForeign.close();
+                    }
+                    if (outputFileOtherForeign != null) {
+                        ProgressReporter.concatenationBatchDone(outputFileOtherForeign.getName(), subdirName, "FOREIGN", tipStatement.toLowerCase(),
+                                batchFilesOtherForeign, outputFileOtherForeign.exists() ? outputFileOtherForeign.length() : -1L,
+                                totalCompletedConcat, totalFilesToConcat);
                     }
                 } catch (IOException e) {
                     e.printStackTrace();
@@ -972,6 +1061,11 @@ public class REPORT_UTILS {
                     if (!(fcTermLocal == null)) {
                         fcTermLocal.close();
                     }
+                    if (outputFileTermLocal != null) {
+                        ProgressReporter.concatenationBatchDone(outputFileTermLocal.getName(), subdirName, "LOCAL", "term_batch",
+                                batchFilesTermLocal, outputFileTermLocal.exists() ? outputFileTermLocal.length() : -1L,
+                                totalCompletedConcat, totalFilesToConcat);
+                    }
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
@@ -988,11 +1082,17 @@ public class REPORT_UTILS {
                     if (!(fcTermForeign == null)) {
                         fcTermForeign.close();
                     }
+                    if (outputFileTermForeign != null) {
+                        ProgressReporter.concatenationBatchDone(outputFileTermForeign.getName(), subdirName, "FOREIGN", "term_batch",
+                                batchFilesTermForeign, outputFileTermForeign.exists() ? outputFileTermForeign.length() : -1L,
+                                totalCompletedConcat, totalFilesToConcat);
+                    }
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
             }
         }//End for parcurgere subfoldere
+        ProgressReporter.concatenationPhaseDone("ALL", totalCompletedConcat, totalFilesToConcat);
         if (tipStatement.equals("XMLBOV")) {
             System.out.println("NrFisiereCasaLOCAL:" + nrFisiereCasaLocal);
             System.out.println("NrFisiereCasaFOREIGN:" + nrFisiereCasaForeign);
@@ -1005,6 +1105,75 @@ public class REPORT_UTILS {
     }
 
     public static String getStmtCountry(File xml_file, String tipStatement) {
+        // Fast streaming scan of header lines to avoid full DOM + XPath parse per XML file
+        String parentOpenTag = null;
+        String parentCloseTag = null;
+        String openTag = null;
+        String closeTag = null;
+        switch (tipStatement) {
+            case "CASA":
+            case "TERM":
+            case "LOANS":
+                parentOpenTag = "<CustomerAddress>";
+                parentCloseTag = "</CustomerAddress>";
+                openTag = "<Country>";
+                closeTag = "</Country>";
+                break;
+            case "SOFF": //CPRD-9352
+                parentOpenTag = "<customer>";
+                parentCloseTag = "</customer>";
+                openTag = "<CLIENT_ADDRESS_6>";
+                closeTag = "</CLIENT_ADDRESS_6>";
+                break;
+            case "VAT":
+                parentOpenTag = "<customer>";
+                parentCloseTag = "</customer>";
+                openTag = "<COUNTRY>";
+                closeTag = "</COUNTRY>";
+                break;
+            default:
+                break;
+        }
+        if (openTag != null) {
+            String emptyTag = "<" + openTag.substring(1, openTag.length() - 1) + "/>";
+            try (BufferedReader br = new BufferedReader(new FileReader(xml_file), 8192)) {
+                String line;
+                int scanned = 0;
+                boolean inParent = false;
+                while ((line = br.readLine()) != null && scanned < 200) {
+                    scanned++;
+                    int searchFrom = 0;
+                    if (!inParent) {
+                        int parentIdx = line.indexOf(parentOpenTag);
+                        if (parentIdx < 0) {
+                            continue;
+                        }
+                        inParent = true;
+                        searchFrom = parentIdx + parentOpenTag.length();
+                    }
+                    int parentEnd = line.indexOf(parentCloseTag, searchFrom);
+                    int start = line.indexOf(openTag, searchFrom);
+                    if (start >= 0 && (parentEnd < 0 || start < parentEnd)) {
+                        int valStart = start + openTag.length();
+                        int end = line.indexOf(closeTag, valStart);
+                        if (end >= 0 && (parentEnd < 0 || end < parentEnd)) {
+                            String val = line.substring(valStart, end);
+                            return "MALTA".equalsIgnoreCase(val) ? "LOCAL" : "FOREIGN";
+                        }
+                    }
+                    int emptyIdx = line.indexOf(emptyTag, searchFrom);
+                    if (emptyIdx >= 0 && (parentEnd < 0 || emptyIdx < parentEnd)) {
+                        return "FOREIGN";
+                    }
+                    if (parentEnd >= 0) {
+                        inParent = false;
+                    }
+                }
+            } catch (Exception ignored) {
+                // Fall back to DOM + XPath below
+            }
+        }
+
         String tag_value = "";
         try {
             DocumentBuilderFactory builderFactory = DocumentBuilderFactory.newInstance();
@@ -1013,11 +1182,7 @@ public class REPORT_UTILS {
             String expression = "";
             switch (tipStatement) {
                 case "CASA":
-                    expression = "//Statements//Statement//Body//CustomerAddress//Country";
-                    break;
                 case "TERM":
-                    expression = "//Statements//Statement//Body//CustomerAddress//Country";
-                    break;
                 case "LOANS":
                     expression = "//Statements//Statement//Body//CustomerAddress//Country";
                     break;
@@ -1033,19 +1198,21 @@ public class REPORT_UTILS {
 
             XPathExpression xPathExpression = XPathFactory.newInstance().newXPath().compile(expression);
             tag_value = xPathExpression.evaluate(xmlDocument);
-            //System.out.println(tag_value);
         } catch (Exception e) {
             e.printStackTrace();
             return null;
         }
-
 
         return (tag_value.toUpperCase().equals("MALTA")) ? "LOCAL" : "FOREIGN";
     }
 
     //de exemplu gaseste fisierele .XML dintr-un director
     public static void parcurgereFisiereXml(String pattern, File folder, ArrayList<String> fisiere) {
-        for (File f : folder.listFiles()) {
+        File[] list = folder.listFiles();
+        if (list == null) {
+            return;
+        }
+        for (File f : list) {
             if (f.isDirectory()) {
                 parcurgereFisiereXml(pattern, f, fisiere);
             }
@@ -1060,7 +1227,11 @@ public class REPORT_UTILS {
     //gaseste toate subfolderele dintr-un director
     public static ArrayList<String> parcurgereFoldere(File folder) {
         ArrayList<String> foldere = new ArrayList<String>();
-        for (File f : folder.listFiles()) {
+        File[] list = folder.listFiles();
+        if (list == null) {
+            return foldere;
+        }
+        for (File f : list) {
             if (f.isDirectory()) {
                 foldere.add(f.getAbsolutePath());
             }

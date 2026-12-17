@@ -1,6 +1,7 @@
 import CSVREPORTS.*;
 import STATEMENTS.*;
 import UTILS.Process;
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import UTILS.FileTransfer;
 import oracle.jdbc.OracleCallableStatement;
@@ -76,6 +77,15 @@ public class EOD_PROCESS_HANDLER {//todo ######## poate fi facut cu threading
 			System.out.println(e.getMessage()+" "+ts);
             e.printStackTrace();
             return;
+        } finally {
+            try {
+                if (connection != null) {
+                    connection.close();
+                }
+            } catch (SQLException e) {
+                System.out.println(e.getMessage());
+                e.printStackTrace();
+            }
         }
 		boolean charge=false;
         //Pentru fiecare proces cu pachetul rulat cu succes
@@ -89,77 +99,90 @@ public class EOD_PROCESS_HANDLER {//todo ######## poate fi facut cu threading
 
             for (Process i : processesToRun) {
                 System.out.println("Proces: "+i.toString());
-                if (i.getType().equals("1")) {
-                    System.out.println("Starting XMLBOV process");
-                    XmlBOV.main(new String[]{"GSIT", "batch", String.valueOf(i.getId())});
-					charge=true;
-                }
-                if (i.getType().equals("3")) {
-                    System.out.println("Starting LoanStatement process");
-                    LoanStatements.main(new String[]{"GSIT", "batch", String.valueOf(i.getId())});
-					charge=true;
-                }
-                if(i.getType().equals("4")){
-                    System.out.println("Starting corona process");
-                    CORONA_FILES.main(new String[]{"GSIT",String.valueOf(i.getId())});
-                }
-                if(i.getType().equals("5")){
-                    System.out.println("Starting fw5 process");
-                    COR91_FORWARD_BANK.main(new String[]{"GSIT",String.valueOf(i.getId())});
-                }
-                if(i.getType().equals("6")){
-                    System.out.println("Starting fw6 process");
-                    COR90_FORWARD_CUST.main(new String[]{"GSIT",String.valueOf(i.getId())});
-                }
-                if(i.getType().equals("7")){
-                    System.out.println("Starting fw7 process");
-                    COR92_FORWARD_MARKET_TO_MARKET.main(new String[]{"GSIT",String.valueOf(i.getId())});
-                }
-                if(i.getType().equals("8")){
-                    System.out.println("Starting fw8 process");
-                    COR89_FORWARD_NEWUTILIZED.main(new String[]{"GSIT",String.valueOf(i.getId())});
-                }
-                if(i.getType().equals("9")){
-                    System.out.println("Starting fw9 process");
-                    COR93_FORWARD_COLLATERAL.main(new String[]{"GSIT",String.valueOf(i.getId())});
-                }
-                if(i.getType().equals("10")){
-                    System.out.println("Starting fee process");
-                    FEE_REPORTS.main(new String[]{"GSIT","batch",String.valueOf(i.getId())});
-                }
-                if(i.getType().equals("11")){
-                    System.out.println("Starting utility process");
-                    COR83_UTILITY_PAYMENTS.main(new String[]{"GSIT",String.valueOf(i.getId())});
-                }
-				if(i.getType().equals("14")){
-                    System.out.println("Starting VAT process");
-                    VAT_INVOICING.main(new String[]{"GSIT",String.valueOf(i.getId())});
-                }
-				
-				
+                try {
+                    if ("1".equals(i.getType())) {
+                        System.out.println("Starting XMLBOV process");
+                        ProgressReporter.subJobStart("CASA Statements (XmlBOV)", i.getId());
+                        XmlBOV.main(new String[]{"GSIT", "batch", String.valueOf(i.getId())});
+                        charge=true;
+                    }
+                    if ("3".equals(i.getType())) {
+                        System.out.println("Starting LoanStatement process");
+                        ProgressReporter.subJobStart("Loan Statements", i.getId());
+                        LoanStatements.main(new String[]{"GSIT", "batch", String.valueOf(i.getId())});
+                        charge=true;
+                    }
+                    if("4".equals(i.getType())){
+                        System.out.println("Starting corona process");
+                        ProgressReporter.subJobStart("CORONA Reconciliation Files", i.getId());
+                        CORONA_FILES.main(new String[]{"GSIT",String.valueOf(i.getId())});
+                    }
+                    if("5".equals(i.getType())){
+                        System.out.println("Starting fw5 process");
+                        ProgressReporter.subJobStart("COR91 Forward Bank", i.getId());
+                        COR91_FORWARD_BANK.main(new String[]{"GSIT",String.valueOf(i.getId())});
+                    }
+                    if("6".equals(i.getType())){
+                        System.out.println("Starting fw6 process");
+                        ProgressReporter.subJobStart("COR90 Forward Customer", i.getId());
+                        COR90_FORWARD_CUST.main(new String[]{"GSIT",String.valueOf(i.getId())});
+                    }
+                    if("7".equals(i.getType())){
+                        System.out.println("Starting fw7 process");
+                        ProgressReporter.subJobStart("COR92 Forward Market-to-Market", i.getId());
+                        COR92_FORWARD_MARKET_TO_MARKET.main(new String[]{"GSIT",String.valueOf(i.getId())});
+                    }
+                    if("8".equals(i.getType())){
+                        System.out.println("Starting fw8 process");
+                        ProgressReporter.subJobStart("COR89 Forward New/Utilized", i.getId());
+                        COR89_FORWARD_NEWUTILIZED.main(new String[]{"GSIT",String.valueOf(i.getId())});
+                    }
+                    if("9".equals(i.getType())){
+                        System.out.println("Starting fw9 process");
+                        ProgressReporter.subJobStart("COR93 Forward Collateral", i.getId());
+                        COR93_FORWARD_COLLATERAL.main(new String[]{"GSIT",String.valueOf(i.getId())});
+                    }
+                    if("10".equals(i.getType())){
+                        System.out.println("Starting fee process");
+                        ProgressReporter.subJobStart("SOF / Fee Reports", i.getId());
+                        FEE_REPORTS.main(new String[]{"GSIT","batch",String.valueOf(i.getId())});
+                    }
+                    if("11".equals(i.getType())){
+                        System.out.println("Starting utility process");
+                        ProgressReporter.subJobStart("COR83 Utility Payments", i.getId());
+                        COR83_UTILITY_PAYMENTS.main(new String[]{"GSIT",String.valueOf(i.getId())});
+                    }
+                    if("14".equals(i.getType())){
+                        System.out.println("Starting VAT process");
+                        ProgressReporter.subJobStart("VAT Invoicing", i.getId());
+                        VAT_INVOICING.main(new String[]{"GSIT",String.valueOf(i.getId())});
+                    }
 
-               /* if(i.getType().equals("12")){
-                    System.out.println("Starting audit process");
-                    COR31_AUDIT_SI_ACTIVITY.main(new String[]{"GSIT",String.valueOf(i.getId())});
-                }*/
+                   /* if("12".equals(i.getType())){
+                        System.out.println("Starting audit process");
+                        COR31_AUDIT_SI_ACTIVITY.main(new String[]{"GSIT",String.valueOf(i.getId())});
+                    }*/
+                } catch (Throwable t) {
+                    System.out.println("Error executing EOD process " + i.getId() + " (type=" + i.getType() + "): " + t.getMessage());
+                    t.printStackTrace();
+                }
             }
 			if(charge){
-				System.out.println("STARTED BOV_CHARGES");
-				BOV_charges.main(new String[]{"GSIT"});
+                try {
+				    System.out.println("STARTED BOV_CHARGES");
+                    ProgressReporter.subJobStart("Statement Charges (BOV_charges)", null);
+				    BOV_charges.main(new String[]{"GSIT"});
+                } catch (Throwable t) {
+                    System.out.println("Error executing BOV_charges: " + t.getMessage());
+                    t.printStackTrace();
+                }
 			}
 
 
-			
+
 			ts=new SimpleDateFormat("dd.MM.yyyy hh:mm:ss").format(new Date());
 			System.out.println("DONE!! EOD PROCESS HANDLER!! "+ts);
 
-        }
-        //todo inchide conex la db
-        try {
-            connection.close();
-        } catch (SQLException e) {
-			System.out.println(e.getMessage());
-            e.printStackTrace();
         }
 
     }

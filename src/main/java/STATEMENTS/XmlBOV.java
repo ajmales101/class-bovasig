@@ -13,6 +13,7 @@ import java.util.Properties;
 import java.util.Set;
 
 import UTILS.Process;
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import oracle.jdbc.OracleTypes;
 
@@ -482,7 +483,9 @@ public class XmlBOV {
                     //todo apeleaza pachet
                     opstmt.registerOutParameter(1, OracleTypes.VARCHAR);
                     opstmt.setNull(2,OracleTypes.NUMBER);
+                    opstmt.registerOutParameter(2, OracleTypes.NUMBER);
                     opstmt.setNull(3,OracleTypes.DATE);
+                    opstmt.registerOutParameter(3, OracleTypes.DATE);
                     opstmt.setString(4,"admin");
                     opstmt.setString(5,null);//(enviroment.equals("TEST")? null : rs.getString("branch_code"))); //GSIT
                     opstmt.setString(6,run_type);
@@ -496,21 +499,19 @@ public class XmlBOV {
                     if(peroare!=null&&peroare.compareTo("OK")!=0){//todo ruleaza pachet pt fiecare cont adhoc in parte
                         conn.rollback();
                         datacurenta = REPORT_UTILS.formatdata();
-                        //pwLog.write("Error: In STATEMENTGEN_ADHOC.ACCOUNT_SET:" + peroare + " " + datacurenta + newLine);
-                        //pwLog.flush();
                         line=line+"Error: In STATEMENTGEN_ADHOC.ACCOUNT_SET:" + peroare + " " + datacurenta + newLine;
-                        //erau comentate
-                        //pwLog.close();
-                        //REPORT_UTILS.cleanup(conn,stmt,rs,opstmt);
-                        //return;
 
                         //update with status E
-						//!!!!!!! trebuie sa mai ma gandesc aici
                         stmt1=conn.createStatement();//prepared statement
                         stmt1.executeUpdate("update "+schemaName+".STTM_CUST_STMT_CUSTOM t set stmt_status='E', status='P' where t.status = 'U' AND t.auth_stat ='A' and t.record_stat = 'O' and t.print_mode='I' "+
-                                " and exists(select 1 from stg_conturi_adhoc c where c.cont_adhoc=t.cust_ac_no and c.seq_no=t.seq_no and c.status='U')"); ///cust_ac_no="+rs.getString("cust_ac_no")+" and seq_no="+rs.getInt("seq_no"));
-                        conn.commit(); //daca da vre-o eroare pachetul, fac update pe toate conturile de la mine din tabel
+                                " and exists(select 1 from stg_conturi_adhoc c where c.cont_adhoc=t.cust_ac_no and c.seq_no=t.seq_no and c.status='U')");
+                        conn.commit();
                         stmt1.close();
+                        pwLog.write(line);
+                        pwLog.flush();
+                        pwLog.close();
+                        REPORT_UTILS.cleanup(conn,stmt,rs,opstmt);
+                        return;
                     }
                     else{//update processing
                         stmt1=conn.createStatement();//prepared statement
@@ -531,9 +532,8 @@ public class XmlBOV {
                 if(avem_conturi==false){
                     File file=new File(pnumelog);
 					pwLog.close(); //inchid log-ul
-                    //System.out.println(pnumelog);
-                    //file.delete();
 					if (file.length()==0) {file.delete();} //daca e gol atunci il sterg
+                    REPORT_UTILS.cleanup(conn,stmt,rs,opstmt);
                     return; //dau return, nu mai scriu in log, se face un log pe zi
                 }
             }
@@ -578,7 +578,7 @@ public class XmlBOV {
             String datacurentaAnLunaZi = dfAnLunaZi.format( new java.util.Date());
 
             //todo creare folder parinte (@@@@@@@@@@@@@@@@@@@@@ VERIFICARE DACA EXISTA DEJA ?)
-            xml_output=xml_output+datacurentaAnLunaZi+"_"+(p.getBranch()==""?"":p.getBranch()+"_")+p.getBankDate();
+            xml_output=xml_output+datacurentaAnLunaZi+"_"+((p.getBranch()==null||p.getBranch().isEmpty())?"":p.getBranch()+"_")+p.getBankDate();
 
 
             if(!new File(xml_output).exists())
@@ -755,11 +755,24 @@ public class XmlBOV {
         }
         //long idProcessAdhoc=-1;//pt update id process adhoc (cand da crash)
         try{
+            int totalStatements = -1;
+            try (Statement countStmt = conn.createStatement();
+                 ResultSet countRs = countStmt.executeQuery(
+                         "select count(distinct s.bv_account_number) from bv_statements s where s.bv_status=1"
+                                 + (run_type.equals("adhoc") ? " and nvl(s.adhoc_flag,'N')='Y'" : " and nvl(s.adhoc_flag,'N')<>'Y'"))) {
+                if (countRs.next()) {
+                    totalStatements = countRs.getInt(1);
+                }
+            } catch (SQLException ignored) {
+                totalStatements = -1;
+            }
+            ProgressReporter.generationPhaseStart(totalStatements, xml_output);
+
             stmt=conn.createStatement();
+            stmt.setFetchSize(1000);
             rs=stmt.executeQuery(sql+(run_type.equals("adhoc") ? " and nvl(s.adhoc_flag,'N')='Y'" : " and nvl(s.adhoc_flag,'N')<>'Y'  ")
-                    +" order by s.bv_branch, s.bv_account_number, t.ac_entry_sr_no");//todo randurile sunt selectate 1 by 1 //rs.setFetchSize(50) //NETWORK CAPABILITIES
-            //pstm2=conn.prepareStatement(updateStatement);
-            stmt2=conn.createStatement();//todo NEW ####
+                    +" order by s.bv_branch, s.bv_account_number, t.ac_entry_sr_no");
+            pstmt=conn.prepareStatement("update bv_statements set bv_status=? where bv_id=?");
             if(run_type.equals("adhoc")){
                 pstmtUpdateAdhoc1=conn.prepareStatement("update " + schemaName + ".STTM_CUST_STMT_CUSTOM t set stmt_status='D',status='P' where t.status = 'W' AND t.auth_stat ='A' and t.record_stat = 'O' and t.print_mode='I'" +
                         " and cust_ac_no=?");
@@ -847,19 +860,11 @@ public class XmlBOV {
             //rows are fetched from local when .next()
             //fetch size e un hint
             //by default e 10
-            rs.setFetchSize(250);
             String statement="";
-            FileWriter fw=null;
+            BufferedWriter fw=null;
             //System.out.println("sql="+sql);
             while(rs.next()){
-                String sqlUpdateStatement="";
                 ACCOUNT_NUMBER = rs.getString("bv_account_number");
-                //if (ACCOUNT_NUMBER == null) ACCOUNT_NUMBER = "";
-
-                //todo NEW##### commit la 1000 de statements
-                if (j % 1000 == 0 ) {
-                    conn.commit();
-                }
 
                 //todo se schimba statement
                 if (!statement.equals(ACCOUNT_NUMBER)){
@@ -898,8 +903,12 @@ public class XmlBOV {
                         conn.commit();
                         stmt1.close();*/
                         if(stmt_id!=0) {//todo new ###
-                            sqlUpdateStatement = "update bv_statements set bv_status=3 where bv_id=" + stmt_id;
-                            stmt2.executeUpdate(sqlUpdateStatement);
+                            pstmt.setString(1, "3");
+                            pstmt.setLong(2, stmt_id);
+                            pstmt.executeUpdate();
+                        }
+                        if (j % 1000 == 0) {
+                            conn.commit();
                         }
 
                         if (run_type.equals("adhoc")) {//todo UPDATE PROCESS ADHOC
@@ -914,6 +923,9 @@ public class XmlBOV {
                         line = "Info: XML file generation finished: " + OUTPUTFILE + " Transactions:" + NrTranzactii + " " + datacurenta + newLine;
                         pwLog.write(line);
                         pwLog.flush();
+                        File finishedFile = new File(xml_output + "/" + OUTPUTFILE);
+                        ProgressReporter.generationFileDone(OUTPUTFILE, xml_output, statement, NrTranzactii,
+                                finishedFile.exists() ? finishedFile.length() : -1L, j, totalStatements);
 
                         //idProcessAdhoc=-1;
 
@@ -1022,13 +1034,15 @@ public class XmlBOV {
                     conn.commit();
                     stmt1.close();*/
                     if(stmt_id!=0) {//todo new ###
-                        sqlUpdateStatement = "update bv_statements set bv_status=2 where bv_id=" + stmt_id;
-                        stmt2.executeUpdate(sqlUpdateStatement);
+                        pstmt.setString(1, "2");
+                        pstmt.setLong(2, stmt_id);
+                        pstmt.executeUpdate();
                     }
 
                     //todo CREARE EXTRAS XML '/groupby_adress/nume' etc sau doar nume la adhoc
                     File outputFile = new File(xml_output +"/"+ OUTPUTFILE);//todo creaza new file (un fisier per cont)
-                    fw = new FileWriter(outputFile);
+                    ProgressReporter.generationFileStart(OUTPUTFILE, xml_output, ACCOUNT_NUMBER, j, totalStatements);
+                    fw = new BufferedWriter(new FileWriter(outputFile), 65536);
 
                     //todo @@@@@@@@@@@@@@@@@@ Scriere in xml
                     datacurenta = REPORT_UTILS.formatdata();
@@ -1371,6 +1385,7 @@ public class XmlBOV {
                 fw.write(String.format("</Statement>\r\n"));
                 fw.write(String.format("</Statements>\r\n"));
                 fw.close();
+                j++;
             }
 
             //todo update cu statusul 3 pe ultimul statement
@@ -1379,8 +1394,9 @@ public class XmlBOV {
                         conn.commit();
                         stmt1.close();*/
             if(stmt_id!=0) {//todo new ###
-                String sqlUpdateStatement = "update bv_statements set bv_status=3 where bv_id=" + stmt_id;
-                stmt2.executeUpdate(sqlUpdateStatement);
+                pstmt.setString(1, "3");
+                pstmt.setLong(2, stmt_id);
+                pstmt.executeUpdate();
             }
             if (run_type.equals("adhoc") && !ACCOUNT_NUMBER.equals("") ) {//todo UPDATE PROCESS ADHOC
                 //todo update proces finalizat
@@ -1395,16 +1411,23 @@ public class XmlBOV {
             line = "Info: XML file generation finished: " + OUTPUTFILE + " Transactions:" + NrTranzactii + " " + datacurenta + newLine;
             pwLog.write(line);
             pwLog.flush();
+            if (stmt_id != 0) {
+                File lastFile = new File(xml_output + "/" + OUTPUTFILE);
+                ProgressReporter.generationFileDone(OUTPUTFILE, xml_output, ACCOUNT_NUMBER, NrTranzactii,
+                        lastFile.exists() ? lastFile.length() : -1L, j, totalStatements);
+            }
+            ProgressReporter.generationPhaseDone(j, totalStatements);
 
             rs.close();
             stmt.close();
             conn.commit();
-            stmt2.close();
-            if(run_type.equals("adhoc")){
+            if (pstmt != null) pstmt.close();
+            if(run_type.equals("adhoc") && pstmtUpdateAdhoc1 != null){
                 pstmtUpdateAdhoc1.close();
             }
             //todo LA FINAL INSERT PT CHARGES
             if(stmt_id!=0){
+                ProgressReporter.finalizingPhase("Calling insert_stmt_charges");
                 datacurenta= REPORT_UTILS.formatdata();
                 line="Info: Call function insert_stmt_charges "+datacurenta+newLine;
                 pwLog.write(line);
@@ -1418,7 +1441,7 @@ public class XmlBOV {
                 String rsp=opstmt.getString(1);
                 opstmt.close();
 
-                if(rsp.compareTo("OK")==0){
+                if("OK".equals(rsp)){
                     datacurenta= REPORT_UTILS.formatdata();
                     line="Info: The statement generated will be charged. "+datacurenta+newLine;
                     pwLog.write(line);
@@ -1468,12 +1491,17 @@ public class XmlBOV {
                 processBuilder.redirectErrorStream(true);
 
                 java.lang.Process process = processBuilder.start();
-                BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                String line2;
-                while ((line2 = reader.readLine()) != null) {
-                    //System.out.println(line2); //put line2 only in log file
-                    pwLog.write(line2 + newLine);
-                    pwLog.flush();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                    String line2;
+                    while ((line2 = reader.readLine()) != null) {
+                        if (line2.startsWith(ProgressReporter.PREFIX)) {
+                            System.out.println(line2);
+                        } else {
+                            System.out.println(line2);
+                            pwLog.write(line2 + newLine);
+                            pwLog.flush();
+                        }
+                    }
                 }
                 int exitCode = process.waitFor();
 				datacurenta = REPORT_UTILS.formatdata();
@@ -1486,13 +1514,18 @@ public class XmlBOV {
                 processBuilder = new ProcessBuilder(scriptPath, xml_output, n, category);
                 processBuilder.redirectErrorStream(true);
 
-                line2=null;
                 process = processBuilder.start();
-                reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                while ((line2 = reader.readLine()) != null) {
-                    //System.out.println(line2); //put line2 only in log file
-                    pwLog.write(line2 + newLine);
-                    pwLog.flush();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                    String line2;
+                    while ((line2 = reader.readLine()) != null) {
+                        if (line2.startsWith(ProgressReporter.PREFIX)) {
+                            System.out.println(line2);
+                        } else {
+                            System.out.println(line2);
+                            pwLog.write(line2 + newLine);
+                            pwLog.flush();
+                        }
+                    }
                 }
                 exitCode = process.waitFor();
 				datacurenta = REPORT_UTILS.formatdata();
@@ -1545,19 +1578,15 @@ public class XmlBOV {
             REPORT_UTILS.cleanup(conn,stmt,rs,opstmt);
         }
         finally {
-            try {
-                if (rs != null) rs.close();
-                if (rs1 != null) rs1.close();
-                if (stmt != null) stmt.close();
-                if (stmt1 != null) stmt1.close();
-                if (pstmt!=null)pstmt.close();
-                if (stmt2!=null)stmt2.close();
-                if (opstmt != null) opstmt.close();
-                if (conn != null) conn.close();
-                if(pstmtUpdateAdhoc1!=null)pstmtUpdateAdhoc1.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
+            if (rs != null) { try { rs.close(); } catch (SQLException ignored) {} }
+            if (rs1 != null) { try { rs1.close(); } catch (SQLException ignored) {} }
+            if (stmt != null) { try { stmt.close(); } catch (SQLException ignored) {} }
+            if (stmt1 != null) { try { stmt1.close(); } catch (SQLException ignored) {} }
+            if (pstmt != null) { try { pstmt.close(); } catch (SQLException ignored) {} }
+            if (stmt2 != null) { try { stmt2.close(); } catch (SQLException ignored) {} }
+            if (pstmtUpdateAdhoc1 != null) { try { pstmtUpdateAdhoc1.close(); } catch (SQLException ignored) {} }
+            if (opstmt != null) { try { opstmt.close(); } catch (SQLException ignored) {} }
+            if (conn != null) { try { conn.close(); } catch (SQLException ignored) {} }
         }
     }
 }

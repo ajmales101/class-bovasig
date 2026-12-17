@@ -94,23 +94,20 @@ public class FileTransfer {
 
     //Poate fi apelata si din clasa java
     public static void transferCorona(Connection connection,String srcFilePath) throws Exception{
-        //Ia FILEPATH, UNDE AU FOST SCRISE FISIERELE
-        Statement stmt = connection.createStatement();
-        ResultSet rs=null;
-        String destFilePath="";
-
         //Gasire dest locatie
         HashMap<String,String> locatiiDest=new HashMap<>();
-        stmt=connection.createStatement();
-        rs=stmt.executeQuery("select pr_valoare1_EN,pr_valoare3_EN from bv_parametrii where pr_nume='CORONA_FILES'");
-        while(rs.next()){
-            locatiiDest.put(rs.getString(1),rs.getString(2));
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery("select pr_valoare1_EN,pr_valoare3_EN from bv_parametrii where pr_nume='CORONA_FILES'")) {
+            while(rs.next()){
+                locatiiDest.put(rs.getString(1),rs.getString(2));
+            }
         }
-        stmt.close();
-        rs.close();
 
         //Parcurgere fisiere din director
         File[] files = new File(srcFilePath).listFiles();
+        if (files == null) {
+            return;
+        }
         String numeFisier="";
         Path pathFisier=null;
         for (File f:files) {

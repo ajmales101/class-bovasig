@@ -2,11 +2,13 @@ package CSVREPORTS;
 
 import UTILS.FileTransfer;
 import UTILS.Process;
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import oracle.jdbc.OracleCallableStatement;
 import oracle.jdbc.OracleTypes;
 import oracle.sql.NUMBER;
 
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -296,73 +298,80 @@ public class CORONA_FILES {
         pwLog.flush();
 
         try {
+            // Fetch static HEADER once instead of querying per output file
+            String cachedHeader = "";
+            stmt3 = connection.createStatement();
+            rs3 = stmt3.executeQuery("SELECT FILE_LINE FROM STG_CORONA_OUTPUT_FILES WHERE ACCOUNT_NUMBER='HEADER'");
+            if (rs3.next()) {
+                cachedHeader = rs3.getString(1);
+            }
+            rs3.close();
+            stmt3.close();
+
+            stmt2 = connection.prepareStatement("SELECT FILE_LINE FROM STG_CORONA_OUTPUT_FILES WHERE ACCOUNT_NUMBER=(?) ORDER BY ACCOUNT_NUMBER,LINE_TYPE,AC_ENTRY_SR_NO");
+            stmt2.setFetchSize(1000);
+
+            int totalCoronaFiles = -1;
+            try (Statement countStmt = connection.createStatement();
+                 ResultSet countRs = countStmt.executeQuery("SELECT COUNT(*) FROM CORONA_STATEMENTS")) {
+                if (countRs.next()) {
+                    totalCoronaFiles = countRs.getInt(1);
+                }
+            } catch (SQLException ignored) {
+                totalCoronaFiles = -1;
+            }
+            int completedCoronaFiles = 0;
+            ProgressReporter.generationPhaseStart(totalCoronaFiles, filePath);
+
             stmt= connection.createStatement();
+            stmt.setFetchSize(500);
             rs=stmt.executeQuery("SELECT COR_ACCOUNT_NUMBER,COR_FILE_NAME FROM CORONA_STATEMENTS");//todo se goloseste de fiecare data
             while(rs.next()){
                 String accNo=rs.getString(1);
                 String fileName=rs.getString(2);
+                ProgressReporter.generationFileStart(fileName, filePath, accNo, completedCoronaFiles, totalCoronaFiles);
                 datacurenta= REPORT_UTILS.formatdata();
                 pwLog.write("Info: Read account number:"+accNo+" and file:"+fileName+" "+datacurenta+newLine);
                 pwLog.flush();
 
                 //verificare daca exista fisier
                 File f=new File(filePath+fileName);
-
-                if (f.exists() && !f.isDirectory()) {
-                    //System.out.println("File allready exits:"+filePath+fileName);
-                }
-                else{
-                    //create file pentru prima data
-                    //  System.out.println("NEW FILE CREATED"+filePath+fileName);
+                boolean isNewFile = !(f.exists() && !f.isDirectory());
+                if (isNewFile) {
                     f.createNewFile();
-
                     datacurenta= REPORT_UTILS.formatdata();
                     pwLog.write("Info: New file created:"+fileName+" "+datacurenta+newLine);
                     pwLog.flush();
-
-                    //scriere header pentru prima data
-                    FileWriter fw=new FileWriter(f,true);
-
-                    stmt3=connection.createStatement();
-                    rs3=stmt3.executeQuery("SELECT FILE_LINE FROM STG_CORONA_OUTPUT_FILES WHERE ACCOUNT_NUMBER='HEADER'");//todo Poate sa fei luat o singura data
-                    String header="";
-
-                    if(rs3.next()){
-                        header=rs3.getString(1);
-                    }
-                    //System.out.println(header.length());
-                    stmt3.close();
-                    rs3.close();
-
-                    fw.write(header+System.lineSeparator());
-                    //System.out.println("WROTE HEADER");
-                    datacurenta= REPORT_UTILS.formatdata();
-                    pwLog.write("Info: Wrote header "+datacurenta+newLine);
-                    pwLog.flush();
-                    fw.flush();
-                    fw.close();
-                }//end of file nu exista
-                //scriere date pentru un cont
-
-                FileWriter fw=new FileWriter(f,true);
-                //System.out.println("STARTED WRITING DATA FOR ACCOUNT:"+accNo+" IN FILE:"+fileName);
-                datacurenta= REPORT_UTILS.formatdata();
-                pwLog.write("Info: Writing data for:"+accNo+" In file:"+fileName+" "+datacurenta+newLine);
-                pwLog.flush();
-
-                //todo poate fi scos in afara while
-                stmt2=connection.prepareStatement("SELECT FILE_LINE FROM STG_CORONA_OUTPUT_FILES WHERE ACCOUNT_NUMBER=(?) ORDER BY ACCOUNT_NUMBER,LINE_TYPE,AC_ENTRY_SR_NO");
-                stmt2.setString(1,accNo);
-                rs2=stmt2.executeQuery();
-                while(rs2.next()){
-                    //scrie in fisier
-                    fw.write(rs2.getString(1)+System.lineSeparator());
-                    fw.flush();
                 }
-                fw.close();
-                stmt2.close();
-                rs2.close();
+
+                try (BufferedWriter fw = new BufferedWriter(new FileWriter(f, true), 65536)) {
+                    if (isNewFile) {
+                        fw.write(cachedHeader + System.lineSeparator());
+                        datacurenta= REPORT_UTILS.formatdata();
+                        pwLog.write("Info: Wrote header "+datacurenta+newLine);
+                        pwLog.flush();
+                    }
+                    datacurenta= REPORT_UTILS.formatdata();
+                    pwLog.write("Info: Writing data for:"+accNo+" In file:"+fileName+" "+datacurenta+newLine);
+                    pwLog.flush();
+
+                    int rowCount = 0;
+                    stmt2.setString(1, accNo);
+                    try (ResultSet accRs = stmt2.executeQuery()) {
+                        while(accRs.next()){
+                            fw.write(accRs.getString(1) + System.lineSeparator());
+                            rowCount++;
+                        }
+                    }
+                    completedCoronaFiles++;
+                    ProgressReporter.generationFileDone(fileName, filePath, accNo, rowCount,
+                            f.exists() ? f.length() : -1L, completedCoronaFiles, totalCoronaFiles);
+                }
             }
+            ProgressReporter.generationPhaseDone(completedCoronaFiles, totalCoronaFiles);
+            stmt2.close();
+            rs.close();
+            stmt.close();
             //todo UPDATE PROCES, ACUM E FINALIZAT
             REPORT_UTILS.updateProcessStatus(p.getId(), 10, 0,null, connection);//todo update process status, fara eroare
             pwLog.write("Done! "+ REPORT_UTILS.formatdata()+newLine);
@@ -371,6 +380,7 @@ public class CORONA_FILES {
             System.out.println("Done!");
 
             //todo Transfer fisiere CORONA
+            ProgressReporter.finalizingPhase("Transferring CORONA files");
             pwLog.write("Started file transfer! "+ REPORT_UTILS.formatdata()+newLine);
             pwLog.flush();
             FileTransfer.transferCorona(connection,filePath);//sa pun in try ei? (Asa apare o eroare)

@@ -1,10 +1,12 @@
 package STATEMENTS;
 
 import UTILS.Process;
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import oracle.jdbc.OracleCallableStatement;
 import oracle.jdbc.OracleTypes;
 
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -717,7 +719,9 @@ public class LoanStatements {
                     //todo apeleaza pachet
                     opstmt.registerOutParameter(1, OracleTypes.VARCHAR);
                     opstmt.setNull(2, OracleTypes.NUMBER);
+                    opstmt.registerOutParameter(2, OracleTypes.NUMBER);
                     opstmt.setNull(3, OracleTypes.DATE);
+                    opstmt.registerOutParameter(3, OracleTypes.DATE);
                     opstmt.setString(4, "admin");
                     opstmt.setString(5, null);//GSIT
                     opstmt.setString(6, run_type);
@@ -760,6 +764,7 @@ public class LoanStatements {
                     System.out.println(pnumelog);
                     pwLog.close(); //adaugat 12.05.2020 --inchid log-ul sa sterg fisierul
                     file.delete();
+                    REPORT_UTILS.cleanup(connection, stmt, rs, opstmt);
                     return;
                 }
             } catch (Exception e) {
@@ -783,6 +788,7 @@ public class LoanStatements {
                 pwLog.write(line);
                 pwLog.flush();
                 pwLog.close();
+                REPORT_UTILS.cleanup(connection, stmt, rs, opstmt);
                 return;
             }
 		} //CPRD-14680 andreea, adaugat pentru a crea fisierul daca nu exista deja
@@ -812,10 +818,16 @@ public class LoanStatements {
             pwLog.flush();
         }
 
+        String localSqlLoanStmt = sqlLoanStmt;
+        String localSqlTrn = sqlTrn;
+        String localSqlTrn2 = sqlTrn2;
+        String localSqlTrn3 = sqlTrn3;
+        String localSqlTrn4 = sqlTrn4;
+
         if(run_type.equals("batch")){  //CREQ-871 Doru
-            sqlLoanStmt = sqlLoanStmt     + " from bv_loan_statements where lnst_status=1 and  lnst_process= " +  processId;
-            sqlTrn = sqlTrn + " from stg_loan_transactions where account_number=? order by event_seq_no,rnog_trn_component_type" ;
-            sqlTrn2 = sqlTrn2 +  " from stg_cltb_event_entries " +
+            localSqlLoanStmt = localSqlLoanStmt + " from bv_loan_statements where lnst_status=1 and  lnst_process= " +  processId;
+            localSqlTrn = localSqlTrn + " from stg_loan_transactions where account_number=? order by event_seq_no,rnog_trn_component_type" ;
+            localSqlTrn2 = localSqlTrn2 +  " from stg_cltb_event_entries " +
                     " where account_number=?  " +
                     " and event_code=?  " +
                     " and value_date= to_date(?,'dd.mm.yyyy') " +
@@ -826,9 +838,9 @@ public class LoanStatements {
 
         }
         if(run_type.equals("adhoc")){  //CREQ-871 Doru
-            sqlLoanStmt = sqlLoanStmt     + " from bv_loan_statements where lnst_status=1 ";
-            sqlTrn = sqlTrn + " from stg_loan_transactions where account_number=? order by event_seq_no,rnog_trn_component_type" ;
-            sqlTrn2 = sqlTrn2 +  " from stg_cltb_event_entries " +
+            localSqlLoanStmt = localSqlLoanStmt + " from bv_loan_statements where lnst_status=1 ";
+            localSqlTrn = localSqlTrn + " from stg_loan_transactions where account_number=? order by event_seq_no,rnog_trn_component_type" ;
+            localSqlTrn2 = localSqlTrn2 +  " from stg_cltb_event_entries " +
                     " where account_number=?  " +
                     " and event_code=?  " +
                     " and value_date= to_date(?,'dd.mm.yyyy') " +
@@ -838,9 +850,9 @@ public class LoanStatements {
                     " order by event_entry_sr_no";
         }
         if(run_type.equals("smeinvest")){  //CREQ-871 Doru
-            sqlLoanStmt = sqlLoanStmt + " from bv_loan_regenerate where lnst_status=1 and  lnst_process= " +  processId;
-            sqlTrn = sqlTrn + " from stg_loan_trn where account_number=? order by event_seq_no,rnog_trn_component_type" ;
-            sqlTrn2 = sqlTrn2 +  " from stg_cltb_trn " +
+            localSqlLoanStmt = localSqlLoanStmt + " from bv_loan_regenerate where lnst_status=1 and  lnst_process= " +  processId;
+            localSqlTrn = localSqlTrn + " from stg_loan_trn where account_number=? order by event_seq_no,rnog_trn_component_type" ;
+            localSqlTrn2 = localSqlTrn2 +  " from stg_cltb_trn " +
                     " where account_number=?  " +
                     " and event_code=?  " +
                     " and value_date= to_date(?,'dd.mm.yyyy') " +
@@ -850,9 +862,9 @@ public class LoanStatements {
                     " order by event_entry_sr_no";
         }
         if(run_type.equals("regenerate")){  //CPRD-14680 Andreea
-            sqlLoanStmt = sqlLoanStmt     + " from bv_loan_regenerate b where lnst_status=1 "; //CPRD-14680 Andreea
-            sqlTrn3 = sqlTrn3 + " from stg_loan_trn_reissue where lnst_id=? order by event_seq_no,rnog_trn_component_type" ;
-            sqlTrn4 = sqlTrn4 +  " from stg_cltb_trn_reissue " +
+            localSqlLoanStmt = localSqlLoanStmt + " from bv_loan_regenerate b where lnst_status=1 "; //CPRD-14680 Andreea
+            localSqlTrn3 = localSqlTrn3 + " from stg_loan_trn_reissue where lnst_id=? order by event_seq_no,rnog_trn_component_type" ;
+            localSqlTrn4 = localSqlTrn4 +  " from stg_cltb_trn_reissue " +
                     " where lnst_id=?  " +
                     " and event_code=?  " +
                     " and value_date= to_date(?,'dd.mm.yyyy') " +
@@ -864,31 +876,51 @@ public class LoanStatements {
 
 
         try 
-		{ if (run_type.equals("regenerate")){ //CPRD-14680 Andreea
-			stmt=connection.prepareStatement(sqlLoanStmt);
-			rs =stmt.executeQuery(sqlLoanStmt);
+		{
+            String activeLoanSql = run_type.equals("regenerate")
+                    ? localSqlLoanStmt
+                    : localSqlLoanStmt + (run_type.equals("adhoc") ? " and nvl(adhoc_flag,'N')='Y'" : " and nvl(adhoc_flag,'N')<>'Y'");
+            int totalLoanStatements = -1;
+            try (Statement countStmt = connection.createStatement();
+                 ResultSet countRs = countStmt.executeQuery("select count(*) from (" + activeLoanSql + ")")) {
+                if (countRs.next()) {
+                    totalLoanStatements = countRs.getInt(1);
+                }
+            } catch (SQLException ignored) {
+                totalLoanStatements = -1;
+            }
+            ProgressReporter.generationPhaseStart(totalLoanStatements, xml_output);
+
+            if (run_type.equals("regenerate")){ //CPRD-14680 Andreea
+			PreparedStatement stmtLoan=connection.prepareStatement(localSqlLoanStmt);
+            stmt=stmtLoan;
+            stmtLoan.setFetchSize(500);
+			rs =stmtLoan.executeQuery();
 		} else {
-            stmt=connection.prepareStatement(sqlLoanStmt+(run_type.equals("adhoc") ? " and nvl(adhoc_flag,'N')='Y'" : " and nvl(adhoc_flag,'N')<>'Y'"));
-            rs =stmt.executeQuery(sqlLoanStmt+(run_type.equals("adhoc") ? " and nvl(adhoc_flag,'N')='Y'" : " and nvl(adhoc_flag,'N')<>'Y'"));
+            PreparedStatement stmtLoan=connection.prepareStatement(localSqlLoanStmt+(run_type.equals("adhoc") ? " and nvl(adhoc_flag,'N')='Y'" : " and nvl(adhoc_flag,'N')<>'Y'"));
+            stmt=stmtLoan;
+            stmtLoan.setFetchSize(500);
+            rs =stmtLoan.executeQuery();
 		}
 		
 		if (run_type.equals("regenerate")){
-            //fetch size?
-            pstmt=connection.prepareStatement(sqlTrn3);
+            pstmt=connection.prepareStatement(localSqlTrn3);
 		} else
 		{
-			pstmt = connection.prepareStatement(sqlTrn);
+			pstmt = connection.prepareStatement(localSqlTrn);
 		}
+        pstmt.setFetchSize(500);
 
             if(!run_type.equals("smeinvest") && !run_type.equals("regenerate")){pstm2=connection.prepareStatement(updateStatement);} //CREQ-871
             if(run_type.equals("smeinvest")){pstm2=connection.prepareStatement(updateStatementSME);}  //CREQ-871
 			if(run_type.equals("regenerate")){pstm2=connection.prepareStatement(updateStatementREG);} //CPRD-14680 Andreea
 			
             if(run_type.equals("regenerate")) {
-				pstm3 = connection.prepareStatement(sqlTrn4);
+				pstm3 = connection.prepareStatement(localSqlTrn4);
 			} else {
-				pstm3 = connection.prepareStatement(sqlTrn2);
+				pstm3 = connection.prepareStatement(localSqlTrn2);
 			}
+            pstm3.setFetchSize(100);
 
             if(run_type.equals("adhoc")){
                 pstmtUpdateAdhoc=connection.prepareStatement("update " + schemaName + ".STTM_CUST_STMT_CUSTOM t set stmt_status='D',status='P' where t.status = 'W' AND t.auth_stat ='A' and t.record_stat = 'O' and t.print_mode='I'" +
@@ -1064,7 +1096,8 @@ public class LoanStatements {
 				}
 			
                 File outputFile = new File(xml_output +"/"+ OUTPUTFILE);//todo creaza new file (un fisier per cont)
-                FileWriter fw = new FileWriter(outputFile);
+                ProgressReporter.generationFileStart(OUTPUTFILE, xml_output, ACCOUNT_NUMBER, j - 1, totalLoanStatements);
+                try (BufferedWriter fw = new BufferedWriter(new FileWriter(outputFile), 65536)) {
 
                 datacurenta= REPORT_UTILS.formatdata();
                 line="Info: Statement for  " + ACCOUNT_NUMBER+" from "+ START_DATE +" to "+ END_DATE+" STMT_NUMBER "+STMT_NUMBER+". " + datacurenta+newLine;
@@ -1219,12 +1252,8 @@ public class LoanStatements {
                         //cr_acc_role=rs2.getString("cr_acc_role");
                         //amount_tag=rs2.getString("amount_tag");
 
-                        if(amount==null)amount="";
+                        if(amount==null)amount="0.00";
                         if(component_desc==null)component_desc="";
-                        //if(dr_acc_role==null)dr_acc_role="";
-                        //if(cr_acc_role==null)cr_acc_role="";
-                        //if(amount_tag==null)amount_tag="";
-
 
                         fw.write(String.format("\t\t\t\t<%s>%s</%s>\r\n",component_desc,format_sold.format(Double.valueOf(amount)),component_desc));
 						/*
@@ -1300,7 +1329,7 @@ public class LoanStatements {
                 fw.write(String.format("\t</Body>\r\n"));
                 fw.write(String.format("</Statement>\r\n"));
                 fw.write(String.format("</Statements>\r\n"));
-                fw.close();
+                }
 
                 ///*
                 /*stmt1=connection.createStatement();
@@ -1331,10 +1360,13 @@ public class LoanStatements {
                 line = "Info: XML file generation finished: " + OUTPUTFILE + " Tranzactions:" + NrTranzactii + " " + datacurenta + newLine;
                 pwLog.write(line);
                 pwLog.flush();
+                ProgressReporter.generationFileDone(OUTPUTFILE, xml_output, ACCOUNT_NUMBER, NrTranzactii,
+                        outputFile.exists() ? outputFile.length() : -1L, j, totalLoanStatements);
 
                 idProcessAdhoc=-1;
 
             }//todo end of big while
+            ProgressReporter.generationPhaseDone(j, totalLoanStatements);
             pstm2.executeBatch();//executa ce a mai ramas in batch
             connection.commit();
             rs.close();
@@ -1350,6 +1382,7 @@ public class LoanStatements {
             if(!run_type.equals("smeinvest") && !run_type.equals("regenerate")){  //CREQ-871 sa nu am charges //CPRD-14680 Andreea
                 //Call function insert_loan_in_charges
                 //todo LA FINAL INSERT PT CHARGES
+                ProgressReporter.finalizingPhase("Calling insert_loan_in_charges");
                 datacurenta = REPORT_UTILS.formatdata();
                 line = "Info: Call function insert_loan_in_charges " + datacurenta + newLine;
                 pwLog.write(line);
@@ -1363,7 +1396,7 @@ public class LoanStatements {
                 String rsp = opstmt.getString(1);
                 opstmt.close();
 
-                if (rsp.compareTo("OK") == 0) {
+                if ("OK".equals(rsp)) {
                     datacurenta = REPORT_UTILS.formatdata();
                     line = "Info: The statement generated is charge " + datacurenta + newLine;
                     pwLog.write(line);
@@ -1425,21 +1458,18 @@ public class LoanStatements {
             REPORT_UTILS.cleanup(connection,stmt,rs,opstmt);
         }
         finally {
-            try {
-                if (rs != null) rs.close();
-                if (rs1 != null) rs1.close();
-                if (rs2 != null) rs2.close();
-                if (stmt != null) stmt.close();
-                if (stmt1 != null) stmt1.close();
-                if (stmt2 != null) stmt2.close();
-                if(pstmt!=null)pstmt.close();
-                if(pstm2!=null)pstm2.close();
-                if(pstm3!=null)pstm3.close();
-                if (opstmt != null) opstmt.close();
-                if (connection != null) connection.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
+            if (rs != null) { try { rs.close(); } catch (SQLException ignored) {} }
+            if (rs1 != null) { try { rs1.close(); } catch (SQLException ignored) {} }
+            if (rs2 != null) { try { rs2.close(); } catch (SQLException ignored) {} }
+            if (stmt != null) { try { stmt.close(); } catch (SQLException ignored) {} }
+            if (stmt1 != null) { try { stmt1.close(); } catch (SQLException ignored) {} }
+            if (stmt2 != null) { try { stmt2.close(); } catch (SQLException ignored) {} }
+            if (pstmt != null) { try { pstmt.close(); } catch (SQLException ignored) {} }
+            if (pstm2 != null) { try { pstm2.close(); } catch (SQLException ignored) {} }
+            if (pstm3 != null) { try { pstm3.close(); } catch (SQLException ignored) {} }
+            if (pstmtUpdateAdhoc != null) { try { pstmtUpdateAdhoc.close(); } catch (SQLException ignored) {} }
+            if (opstmt != null) { try { opstmt.close(); } catch (SQLException ignored) {} }
+            if (connection != null) { try { connection.close(); } catch (SQLException ignored) {} }
         }
     }//main
 }

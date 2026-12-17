@@ -11,6 +11,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.Date;
 
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -156,18 +157,19 @@ public class BOV_charges {
                 destFilePath=rs.getString(2);
             }
             if(destFilePath==null)destFilePath="";
-            stmt.close();
             rs.close();
+            stmt.close();
         }catch (SQLException e){
             datacurenta = REPORT_UTILS.formatdata();
             pwLog.write("Error: Getting File_Path " + datacurenta + newLine);
             pwLog.write(getCustomStackTrace(e));
             pwLog.flush();
             pwLog.close();
+            REPORT_UTILS.cleanup(connection, stmt, rs, opstmt);
             return;
         }
-        if(destFilePath!="" && !Files.exists(Paths.get(destFilePath) )){
-            System.out.println("NU EXISTA DIRECTORUL:"+destFilePath.toString());
+        if(!destFilePath.isEmpty() && !Files.exists(Paths.get(destFilePath) )){
+            System.out.println("NU EXISTA DIRECTORUL:"+destFilePath);
             try {
                 Files.createDirectories(Paths.get(destFilePath));
             } catch (IOException e) {
@@ -192,7 +194,7 @@ public class BOV_charges {
             System.out.println("afisez rsp:"+rsp1);
             opstmt.close();
 
-            if(rsp1.compareTo("OK")==0){
+            if("OK".equals(rsp1)){
                 System.out.println("Data was entered in the tables _hdr, _dtl, _ctl");
                 datacurenta=formatdata();
                 line="Info: Data was entered in the tables. "+datacurenta+newLine;
@@ -206,6 +208,7 @@ public class BOV_charges {
                 line="Error: In charges_files "+rsp1+" "+datacurenta+newLine;
                 pwLog.write(line);
                 pwLog.flush();
+                pwLog.close();
                 REPORT_UTILS.cleanup(connection,null,null,opstmt);
                 return;
             }
@@ -217,11 +220,14 @@ public class BOV_charges {
             pwLog.write(getCustomStackTrace(e));
             pwLog.flush();
             pwLog.close();
+            REPORT_UTILS.cleanup(connection,stmt,rs,opstmt);
             return;
         }
 
 
         //create files _hdr, _dtl, _ctl
+        ProgressReporter.generationPhaseStart(3, filePath);
+        ProgressReporter.generationFileStart(fileName_hdr, filePath, null, 0, 3);
         datacurenta=formatdata();
         pwLog.write("Info: Create file: "+fileName_hdr+" "+datacurenta+newLine);
         pwLog.flush();
@@ -245,23 +251,16 @@ public class BOV_charges {
             pwLog.write("Info: New file created: "+fileName_hdr+" "+datacurenta+newLine);
             pwLog.flush();
 
-            try {
-                fw=new FileWriter(f);
-
+            try (BufferedWriter bw = new BufferedWriter(new FileWriter(f), 65536);
+                 Statement hdrStmt = connection.createStatement();
+                 ResultSet hdrRs = hdrStmt.executeQuery("select line from stg_charges_file_header")) {
                 datacurenta=formatdata();
                 pwLog.write("Info: Read info from HEADER "+datacurenta+newLine);
                 pwLog.flush();
 
-                stmt=connection.createStatement();
-                rs=stmt.executeQuery("select line from stg_charges_file_header");
-
-                while (rs.next()) {
-                    fw.write(rs.getString("line")+System.lineSeparator());
-                    fw.flush();
+                while (hdrRs.next()) {
+                    bw.write(hdrRs.getString("line")+System.lineSeparator());
                 }
-                fw.close();
-                rs.close();
-                stmt.close();
             }
             catch(Exception e) {
                 datacurenta=formatdata();
@@ -275,7 +274,7 @@ public class BOV_charges {
 
             File dest_hdr=new File(destFilePath+fileName_hdr);
             try {
-                if(destFilePath!="")Files.copy(f.toPath(),dest_hdr.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                if(!destFilePath.isEmpty()) Files.copy(f.toPath(),dest_hdr.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -283,6 +282,8 @@ public class BOV_charges {
         }
 
         //create file _dtl
+        ProgressReporter.generationFileDone(fileName_hdr, filePath, null, -1, f.exists() ? f.length() : -1L, 1, 3);
+        ProgressReporter.generationFileStart(fileName_dtl, filePath, null, 1, 3);
         datacurenta=formatdata();
         pwLog.write("Info: Create file: "+fileName_dtl+" "+datacurenta+newLine);
         pwLog.flush();
@@ -303,29 +304,23 @@ public class BOV_charges {
             datacurenta=formatdata();
             pwLog.write("Info: New file created: "+fileName_dtl+" "+datacurenta+newLine);
             pwLog.flush();
-            try {
-                fw=new FileWriter(f2);
+            try (BufferedWriter bw = new BufferedWriter(new FileWriter(f2), 65536);
+                 Statement dtlStmt = connection.createStatement()) {
+                dtlStmt.setFetchSize(1000);
+                try (ResultSet dtlRs = dtlStmt.executeQuery("select line from stg_charges_file_dtl")) {
+                    datacurenta=formatdata();
+                    pwLog.write("Info: Read info from Detail "+datacurenta+newLine);
+                    pwLog.flush();
 
-                stmt=connection.createStatement();
-                rs=stmt.executeQuery("select line from stg_charges_file_dtl");
-
-                datacurenta=formatdata();
-                pwLog.write("Info: Read info from Detail "+datacurenta+newLine);
-                pwLog.flush();
-
-                while (rs.next()) {
-                    fw.write(rs.getString("line")+System.lineSeparator());
-                    fw.flush();
+                    while (dtlRs.next()) {
+                        bw.write(dtlRs.getString("line")+System.lineSeparator());
+                    }
                 }
-                fw.close();
-                rs.close();
-                stmt.close();
             }
             catch(Exception e) {
                 datacurenta=formatdata();
                 pwLog.write("Error: "+datacurenta+newLine);
                 pwLog.write(getCustomStackTrace(e));
-                // e.printStackTrace(pwLog);
                 pwLog.flush();
                 pwLog.close();
                 REPORT_UTILS.cleanup(connection,stmt,rs,opstmt);
@@ -334,13 +329,15 @@ public class BOV_charges {
 
             File dest_dtl=new File(destFilePath+fileName_dtl);
             try {
-                if(destFilePath!="") Files.copy(f2.toPath(),dest_dtl.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                if(!destFilePath.isEmpty()) Files.copy(f2.toPath(),dest_dtl.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
                 e.printStackTrace();
             }
         }
 
         //create file _ctl
+        ProgressReporter.generationFileDone(fileName_dtl, filePath, null, -1, f2.exists() ? f2.length() : -1L, 2, 3);
+        ProgressReporter.generationFileStart(fileName_ctl, filePath, null, 2, 3);
         datacurenta=formatdata();
         pwLog.write("Info: Create file: "+fileName_ctl+" "+datacurenta+newLine);
         pwLog.flush();
@@ -362,25 +359,17 @@ public class BOV_charges {
             pwLog.write("Info: New file created: "+fileName_ctl+" "+datacurenta+newLine);
             pwLog.flush();
 
-            try {
-                fw=new FileWriter(f3);
-
-                stmt=connection.createStatement();
-                rs=stmt.executeQuery("select line from stg_charges_file_ctl");
-
-                while (rs.next()) {
-                    fw.write(rs.getString("line")+System.lineSeparator());
-                    fw.flush();
+            try (BufferedWriter bw = new BufferedWriter(new FileWriter(f3), 65536);
+                 Statement ctlStmt = connection.createStatement();
+                 ResultSet ctlRs = ctlStmt.executeQuery("select line from stg_charges_file_ctl")) {
+                while (ctlRs.next()) {
+                    bw.write(ctlRs.getString("line")+System.lineSeparator());
                 }
-                fw.close();
-                rs.close();
-                stmt.close();
             }
             catch(Exception e) {
                 datacurenta=formatdata();
                 pwLog.write("Error: "+datacurenta+newLine);
                 pwLog.write(getCustomStackTrace(e));
-                // e.printStackTrace(pwLog);
                 pwLog.flush();
                 pwLog.close();
                 REPORT_UTILS.cleanup(connection,stmt,rs,opstmt);
@@ -389,20 +378,21 @@ public class BOV_charges {
 
             File dest_ctl=new File(destFilePath+fileName_ctl);
             try {
-                if(destFilePath!="") Files.copy(f3.toPath(),dest_ctl.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                if(!destFilePath.isEmpty()) Files.copy(f3.toPath(),dest_ctl.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
                 e.printStackTrace();
             }
         }
 
-        try{
+        ProgressReporter.generationFileDone(fileName_ctl, filePath, null, -1, f3.exists() ? f3.length() : -1L, 3, 3);
+        ProgressReporter.generationPhaseDone(3, 3);
+        ProgressReporter.finalizingPhase("Updating BV_STMT_CHARGES status");
+        try (PreparedStatement updStmt = connection.prepareStatement("update BV_STMT_CHARGES t set chg_status='P' where t.chg_status = 'U'  ")) {
             datacurenta=formatdata();
             pwLog.write("Info: Update status in table BV_STMT_CHARGES "+datacurenta+newLine);
             pwLog.flush();
-            pstm=connection.prepareStatement("update BV_STMT_CHARGES t set chg_status='P' where t.chg_status = 'U'  ");
-            pstm.executeUpdate();
+            updStmt.executeUpdate();
             connection.commit();
-            pstm.close();
         }
         catch(SQLException e)
         {

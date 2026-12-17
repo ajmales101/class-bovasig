@@ -1,11 +1,13 @@
 package CSVREPORTS;
 
 import UTILS.Process;
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import oracle.jdbc.OracleCallableStatement;
 import oracle.jdbc.OracleTypes;
 import oracle.sql.NUMBER;
 
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -260,6 +262,7 @@ public class COR92_FORWARD_MARKET_TO_MARKET {
         try{
 
             stmt = connection.createStatement();
+            stmt.setFetchSize(1000);
             rs = stmt.executeQuery(SELECT_QUERY);
             datacurenta= REPORT_UTILS.formatdata();
             pwLog.write("Info:  Reading STG_FW_MARKET_TO_MARKET table"+" "+datacurenta+newLine);
@@ -282,71 +285,68 @@ public class COR92_FORWARD_MARKET_TO_MARKET {
             pwLog.flush();
 
             while (rs.next()) {
-                String row = "";
+                StringBuilder row = new StringBuilder(512);
                 for (int i = 1; i <= columnCount; i++) {
-                    if(rs.getString(i)==null) {
-                        row += sep;
-                    }
-                    else {
-                        row += rs.getString(i) + sep;
+                    if (i > 1) row.append(sep);
+                    String val = rs.getString(i);
+                    if (val != null) {
+                        row.append(val);
                     }
                 }
-                tableRows.add(row.replaceFirst(".$",""));
+                tableRows.add(row.toString());
             }
 
             //COD PT HEADER
             String codeMalt = "";
-
 
             stmtMalt=connection.createStatement();
             rsMalt=stmtMalt.executeQuery(malt);
             while (rsMalt.next()) {
                 codeMalt = rsMalt.getString("id_rpt_subm_ent1");
             }
-            stmtMalt.close();
             rsMalt.close();
+            stmtMalt.close();
 
-
-            String sepMare="";
+            StringBuilder sepBuilder = new StringBuilder(25);
             for(int i=1;i<=25;i++) {
-                sepMare=sepMare+";";
+                sepBuilder.append(';');
             }
+            String sepMare = sepBuilder.toString();
 
             //SCRIE IN CSV
-            PrintWriter pw = new PrintWriter(new File(filePath+ REPORT_UTILS.currentDateFileName()+"BOVMVULIVE1.csv"));
-            // StringBuilder sb = new StringBuilder();
-            pw.write(codeMalt + sepMare);
-            pw.write("\r\n");
-            pw.flush();
-            pw.write("RGTRESMMXXX"+sepMare);
-            pw.write("\r\n");
-            pw.flush();
-            pw.write(REPORT_UTILS.currentDate() +sepMare);
-            pw.write("\r\n");
-            pw.flush();
-            pw.write("R002" +sepMare);
-            pw.write("\r\n");
-            pw.flush();
-            pw.write(tableHeader);
-            pw.write("\r\n");
-            pw.flush();
-
-            for (String row : tableRows) {
-                pw.write(row);
+            String csvFileName = REPORT_UTILS.currentDateFileName() + "BOVMVULIVE1.csv";
+            File csvFile = new File(filePath + csvFileName);
+            ProgressReporter.generationPhaseStart(1, filePath);
+            ProgressReporter.generationFileStart(csvFileName, filePath, null, 0, 1);
+            try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(csvFile), 65536))) {
+                pw.write(codeMalt + sepMare);
                 pw.write("\r\n");
-                pw.flush();
+                pw.write("RGTRESMMXXX"+sepMare);
+                pw.write("\r\n");
+                pw.write(REPORT_UTILS.currentDate() +sepMare);
+                pw.write("\r\n");
+                pw.write("R002" +sepMare);
+                pw.write("\r\n");
+                pw.write(tableHeader);
+                pw.write("\r\n");
+
+                for (String row : tableRows) {
+                    pw.write(row);
+                    pw.write("\r\n");
+                }
+
+                int trtypnr = tableRows.size()+6;
+                pw.write(trtypnr + sepMare);
             }
 
-            int trtypnr = tableRows.size()+6;
-            pw.write(trtypnr + sepMare);
-            pw.flush();
-            pw.close();
-
+            ProgressReporter.generationFileDone(csvFileName, filePath, null, tableRows.size(),
+                    csvFile.exists() ? csvFile.length() : -1L, 1, 1);
+            ProgressReporter.generationPhaseDone(1, 1);
             datacurenta= REPORT_UTILS.formatdata();
-            pwLog.write("Info: Csv file created"+filePath+ REPORT_UTILS.currentDateFileName()+"BOVMXTDELEGATELIVE1.csv "+datacurenta+newLine);
+            pwLog.write("Info: Csv file created"+filePath+ REPORT_UTILS.currentDateFileName()+"BOVMVULIVE1.csv "+datacurenta+newLine);
             pwLog.flush();
 
-            REPORT_UTILS.updateProcessStatus(processId, 10, 0,null, connection);//todo update process status, fara eroare
+            REPORT_UTILS.updateProcessStatus(p.getId(), 10, 0,null, connection);//todo update process status, fara eroare
             REPORT_UTILS.cleanup(connection,stmt,rs,pstmt);//curata resurse
             pwLog.write("Done! "+ REPORT_UTILS.formatdata()+newLine);
             pwLog.flush();
@@ -357,7 +357,7 @@ public class COR92_FORWARD_MARKET_TO_MARKET {
 
             if(connection!=null){
                 String errMsg=e.getMessage();//sa ia si linia
-                REPORT_UTILS.updateProcessStatus(processId,10,1,errMsg,connection);
+                REPORT_UTILS.updateProcessStatus(p.getId(),10,1,errMsg,connection);
                 REPORT_UTILS.cleanup(connection, stmt, rs, pstmt);
             }
             datacurenta= REPORT_UTILS.formatdata();
@@ -367,17 +367,12 @@ public class COR92_FORWARD_MARKET_TO_MARKET {
             pwLog.close();
         }
         finally {
-            try {
-                if(rs != null) rs.close();
-                if(stmt != null)  stmt.close();
-                if(pstmt != null)  pstmt.close();
-                if(rsMalt != null)  rsMalt.close();
-                if(stmtMalt != null)  stmt.close();
-                if(connection!=null) connection.close();
-            }
-            catch (SQLException e){
-                e.printStackTrace();
-            }
+            if(rs != null) { try { rs.close(); } catch (SQLException ignored) {} }
+            if(stmt != null) { try { stmt.close(); } catch (SQLException ignored) {} }
+            if(pstmt != null) { try { pstmt.close(); } catch (SQLException ignored) {} }
+            if(rsMalt != null) { try { rsMalt.close(); } catch (SQLException ignored) {} }
+            if(stmtMalt != null) { try { stmtMalt.close(); } catch (SQLException ignored) {} }
+            if(connection!=null) { try { connection.close(); } catch (SQLException ignored) {} }
         }
     }
 }

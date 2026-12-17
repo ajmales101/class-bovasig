@@ -35,8 +35,14 @@ initaplicbovasig*.xml
 application-local.*
 newuser.txt
 
+# Frontend / Node build artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+
 # Logs and runtime output files
 *.log
+db/deploy/logs/
 int_paid_diff.txt
 int_earn_diff.txt
 

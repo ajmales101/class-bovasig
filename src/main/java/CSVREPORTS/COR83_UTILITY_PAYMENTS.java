@@ -1,11 +1,13 @@
 package CSVREPORTS;
 
 import UTILS.Process;
+import UTILS.ProgressReporter;
 import UTILS.REPORT_UTILS;
 import oracle.jdbc.OracleCallableStatement;
 import oracle.jdbc.OracleTypes;
 import oracle.sql.NUMBER;
 
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -329,21 +331,23 @@ public class COR83_UTILITY_PAYMENTS {
             pwLog.write("Info: Reading STG_UTILITY_TRANSACTIONS table "+datacurenta+newLine);
             pwLog.flush();
 
-            for (Map.Entry<String, String> value : accounts.entrySet()) {
+            psmtAPlus = connection.prepareStatement(SELECT_AMOUNT_PLUS);
+            psmtAMinus = connection.prepareStatement(SELECT_AMOUNT_MINUS);
+            psmtTransPlus = connection.prepareStatement(SELECT_TRANS_PLUS);
+            psmtTransMinus = connection.prepareStatement(SELECT_TRANS_MINUS);
+            pstm = connection.prepareStatement(SELECT_QUERY_DATA);
+            pstm.setFetchSize(1000);
 
-                psmtAPlus = connection.prepareStatement(SELECT_AMOUNT_PLUS);
-                psmtAMinus = connection.prepareStatement(SELECT_AMOUNT_MINUS);
+            int totalUtilityFiles = accounts.size();
+            int completedUtilityFiles = 0;
+            ProgressReporter.generationPhaseStart(totalUtilityFiles, filePath);
+            for (Map.Entry<String, String> value : accounts.entrySet()) {
                 rsAPlus = null;
                 rsAMinus = null;
-                psmtTransPlus = connection.prepareStatement(SELECT_TRANS_PLUS);
-                psmtTransMinus = connection.prepareStatement(SELECT_TRANS_MINUS);
                 rsTransPlus = null;
                 rsTransMinus = null;
-                //CORESPONDENTA CONT UTILITY_HEADERS CU TABELA TRANSACTIONS
-                pstm=connection.prepareStatement(SELECT_QUERY_DATA);
 
                 pstm.setString(1, value.getKey());
-                pstm.executeUpdate();
                 rs=pstm.executeQuery();
                 String datFileName="";
                 if(accountsFileName.containsKey(value.getKey().substring(0, 10))) {
@@ -361,78 +365,75 @@ public class COR83_UTILITY_PAYMENTS {
                 rsTransPlus = psmtTransPlus.executeQuery();
                 rsTransMinus = psmtTransMinus.executeQuery();
                 File f=new File(filePath+datFileName.trim());
+                ProgressReporter.generationFileStart(datFileName.trim(), filePath, value.getKey(), completedUtilityFiles, totalUtilityFiles);
                 f.createNewFile();
-                FileWriter fw=new FileWriter(f);
 
-                if(value.getValue().length()<=59) {
-                    fw.write("H" + value.getKey()+value.getValue() + ("                                                            ".substring(value.getValue().length()))+ /*REPORT_UTILS.codData()*/p.getBankDate()+ sepMare);//07012020
-                }
-                else {
-                    fw.write("H" + value.getKey()+value.getValue()+ /*REPORT_UTILS.codData()*/p.getBankDate()+ sepMare);//07012020
-                }
-                fw.write("\r\n");
-                fw.flush();
-
-                double totalAmountPlus = 0.00;
-                double totalAmountMinus = 0.00;
-                int nrTransPlus = 0;
-                int nrTransMinus = 0;
-
-                while(rs.next()) {
-                    fw.write(rs.getString("RAND"));
+                try (BufferedWriter fw = new BufferedWriter(new FileWriter(f), 65536)) {
+                    if(value.getValue().length()<=59) {
+                        fw.write("H" + value.getKey()+value.getValue() + ("                                                            ".substring(value.getValue().length()))+ /*REPORT_UTILS.codData()*/p.getBankDate()+ sepMare);//07012020
+                    }
+                    else {
+                        fw.write("H" + value.getKey()+value.getValue()+ /*REPORT_UTILS.codData()*/p.getBankDate()+ sepMare);//07012020
+                    }
                     fw.write("\r\n");
-                    fw.flush();
-                }
-                while(rsAPlus.next()) {
-                    if(rsAPlus.getString("SUMA")!=null) {
-                        totalAmountPlus = Double.parseDouble(rsAPlus.getString("SUMA"));
-                    }
-                }
-                while(rsAMinus.next()) {
-                    if(rsAMinus.getString("SUMA")!=null) {
-                        totalAmountMinus = Double.parseDouble(rsAMinus.getString("SUMA"));
-                    }
-                }
-                while(rsTransPlus.next()) {
-                    if(rsTransPlus.getString("TRANS")!=null) {
-                        nrTransPlus = Integer.parseInt(rsTransPlus.getString("TRANS"));
-                    }
-                }
-                while(rsTransMinus.next()) {
-                    if(rsTransMinus.getString("TRANS")!=null) {
-                        nrTransMinus = Integer.parseInt(rsTransMinus.getString("TRANS"));
-                    }
-                }
-                rsAPlus.close();
-                rsAMinus.close();
-                rsTransPlus.close();
-                rsTransMinus.close();
-                rs.close();
-                pstm.close();
-                psmtTransMinus.close();
-                psmtTransPlus.close();
-                psmtAPlus.close();
-                psmtAMinus.close();
 
+                    double totalAmountPlus = 0.00;
+                    double totalAmountMinus = 0.00;
+                    int nrTransPlus = 0;
+                    int nrTransMinus = 0;
 
-                fw.write("T"+"000000".substring(Integer.toString(nrTransPlus).length()) + Integer.toString(nrTransPlus));
-                fw.write("00000000000000".substring(df.format(totalAmountPlus).length()) + df.format(totalAmountPlus));
-                fw.write("000000".substring(Integer.toString(nrTransMinus).length()) + Integer.toString(nrTransMinus));
-                fw.write("00000000000000".substring(df.format(totalAmountMinus).length()) + df.format(totalAmountMinus)+sepMare2);
-                fw.write("\r\n");
-                fw.flush();
+                    while(rs.next()) {
+                        fw.write(rs.getString("RAND"));
+                        fw.write("\r\n");
+                    }
+                    while(rsAPlus.next()) {
+                        if(rsAPlus.getString("SUMA")!=null) {
+                            totalAmountPlus = Double.parseDouble(rsAPlus.getString("SUMA"));
+                        }
+                    }
+                    while(rsAMinus.next()) {
+                        if(rsAMinus.getString("SUMA")!=null) {
+                            totalAmountMinus = Double.parseDouble(rsAMinus.getString("SUMA"));
+                        }
+                    }
+                    while(rsTransPlus.next()) {
+                        if(rsTransPlus.getString("TRANS")!=null) {
+                            nrTransPlus = Integer.parseInt(rsTransPlus.getString("TRANS"));
+                        }
+                    }
+                    while(rsTransMinus.next()) {
+                        if(rsTransMinus.getString("TRANS")!=null) {
+                            nrTransMinus = Integer.parseInt(rsTransMinus.getString("TRANS"));
+                        }
+                    }
+                    rsAPlus.close();
+                    rsAMinus.close();
+                    rsTransPlus.close();
+                    rsTransMinus.close();
+                    rs.close();
 
-                totalAmountPlus=0;
-                totalAmountMinus=0;
-                nrTransPlus=0;
-                nrTransMinus=0;
-                fw.close();
+                    fw.write("T"+"000000".substring(Integer.toString(nrTransPlus).length()) + Integer.toString(nrTransPlus));
+                    fw.write("00000000000000".substring(df.format(totalAmountPlus).length()) + df.format(totalAmountPlus));
+                    fw.write("000000".substring(Integer.toString(nrTransMinus).length()) + Integer.toString(nrTransMinus));
+                    fw.write("00000000000000".substring(df.format(totalAmountMinus).length()) + df.format(totalAmountMinus)+sepMare2);
+                    fw.write("\r\n");
+                }
+
+                completedUtilityFiles++;
+                ProgressReporter.generationFileDone(datFileName.trim(), filePath, value.getKey(), -1,
+                        f.exists() ? f.length() : -1L, completedUtilityFiles, totalUtilityFiles);
 
                 datacurenta= REPORT_UTILS.formatdata();
                 pwLog.write("Info: File Created: "+datFileName+" "+datacurenta+newLine);
                 pwLog.flush();
 
             }
+            ProgressReporter.generationPhaseDone(completedUtilityFiles, totalUtilityFiles);
+            pstm.close();
+            psmtTransMinus.close();
+            psmtTransPlus.close();
+            psmtAPlus.close();
+            psmtAMinus.close();
             REPORT_UTILS.updateProcessStatus(p.getId(), 10, 0,null, connection);//todo update process status, fara eroare
             REPORT_UTILS.cleanup(connection, stmt, rs, pstmt);//curata resurse
             pwLog.write("Done! "+ REPORT_UTILS.formatdata()+newLine);
