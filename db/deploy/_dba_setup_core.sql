@@ -53,8 +53,9 @@ BEGIN
         ELSE
             SELECT file_name INTO v_users_file
               FROM dba_data_files
-             WHERE tablespace_name = 'USERS'
-               AND ROWNUM = 1;
+             WHERE tablespace_name IN ('USERS', 'SYSTEM')
+             ORDER BY CASE WHEN tablespace_name = 'USERS' THEN 1 ELSE 2 END
+             FETCH FIRST 1 ROWS ONLY;
 
             IF INSTR(v_users_file, '\') > 0 THEN
                 v_sep := '\';
@@ -77,12 +78,12 @@ BEGIN
     IF v_cnt = 0 THEN
         EXECUTE IMMEDIATE 'CREATE USER "' || v_user || '" IDENTIFIED BY "' || v_pass || '"' ||
                           ' DEFAULT TABLESPACE BOVASIG TEMPORARY TABLESPACE TEMP' ||
-                          ' QUOTA UNLIMITED ON BOVASIG QUOTA UNLIMITED ON USERS';
+                          ' QUOTA UNLIMITED ON BOVASIG';
         DBMS_OUTPUT.PUT_LINE('[OK] Created user ' || v_user);
     ELSE
         EXECUTE IMMEDIATE 'ALTER USER "' || v_user || '" DEFAULT TABLESPACE BOVASIG' ||
-                          ' QUOTA UNLIMITED ON BOVASIG QUOTA UNLIMITED ON USERS ACCOUNT UNLOCK';
-        DBMS_OUTPUT.PUT_LINE('[SKIP] User ' || v_user || ' already exists (quotas ensured & unlocked).');
+                          ' QUOTA UNLIMITED ON BOVASIG ACCOUNT UNLOCK';
+        DBMS_OUTPUT.PUT_LINE('[SKIP] User ' || v_user || ' already exists (default tablespace & quota ensured).');
     END IF;
 
     -- 4. Grant required privileges

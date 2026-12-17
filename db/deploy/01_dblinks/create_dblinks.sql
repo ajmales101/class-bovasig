@@ -14,9 +14,9 @@ PROMPT
 PROMPT >>> Deploying Loopback Database Links (FCRPTPRD, PHUB, PHUB_BOVASIG_LINK)...
 
 DECLARE
-    v_user      VARCHAR2(128) := UPPER(NVL(NULLIF('&BOVASIG_USER', ''), USER));
-    v_pass      VARCHAR2(128) := '&BOVASIG_PASS';
-    v_raw_conn  VARCHAR2(512) := TRIM('&LOCAL_CONNECT_STRING');
+    v_user      VARCHAR2(128) := 'BOVASIG';
+    v_pass      VARCHAR2(128) := 'BOVASIG';
+    v_raw_conn  VARCHAR2(512) := 'AUTO';
     v_conn_str  VARCHAR2(512);
     v_service   VARCHAR2(256);
     v_test_db   VARCHAR2(256);

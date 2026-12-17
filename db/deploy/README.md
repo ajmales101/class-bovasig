@@ -10,7 +10,9 @@ Structured, dependency-ordered deployment package built from all 620 Oracle DDL 
    - Automatically verifies all 3 links via `SELECT ... FROM DUAL@<link>`.
 3. **Relative `@@` paths & `SET DEFINE OFF`**:
    - Replaces hardcoded `C:\Users\...\Desktop\bovasig\...` paths with relative `@@` includes, and sets `SET DEFINE OFF` before DDL/PLSQL so `&` characters in source files never prompt or fail.
-4. **Orphan Constraints Isolated**:
+4. **Standardized Tablespace (`BOVASIG`)**:
+   - All tables, indexes, constraints, LOB segments, and PL/SQL dynamic DDL clauses have been standardized to `TABLESPACE "BOVASIG"` (zero remaining `USERS` tablespace references).
+5. **Orphan Constraints Isolated**:
    - 38 constraint scripts referencing unexported dated backup tables (e.g., `BV_ALL_AC_ENTRIES_20260911`, `STG_ACTB_DAILY_LOG_20260907`) were moved to `optional_orphan_constraints/` so they don't raise spurious `ORA-00942` errors during local deployment.
 
 ## Folder Structure

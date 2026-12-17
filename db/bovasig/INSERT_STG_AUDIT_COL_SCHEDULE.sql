@@ -54,7 +54,7 @@ COMMIT;
 dbms_output.put_line('A facut insert:'||(dbms_utility.get_time - timestart)/100 || ' seconds');
 
 DBMS_UTILITY.EXEC_DDL_STATEMENT('create unique index IDX_CL_AMT_DUE on STG_CLTB_ACCOUNT_SCHEDULES (ACCOUNT_NUMBER, BRANCH_CODE, COMPONENT_NAME, SCHEDULE_DUE_DATE, SCHEDULE_ST_DATE, EVENT_SEQ_NO)
-  tablespace USERS
+  TABLESPACE BOVASIG
   pctfree 10
   initrans 2
   maxtrans 255
@@ -66,7 +66,7 @@ DBMS_UTILITY.EXEC_DDL_STATEMENT('create unique index IDX_CL_AMT_DUE on STG_CLTB_
     maxextents unlimited
   ) nologging');
 DBMS_UTILITY.EXEC_DDL_STATEMENT('create index IND_COMP_DUE_DATE on STG_CLTB_ACCOUNT_SCHEDULES (ACCOUNT_NUMBER, BRANCH_CODE, SCHEDULE_DUE_DATE, SCHEDULE_TYPE)
-  tablespace USERS
+  TABLESPACE BOVASIG
   pctfree 10
   initrans 2
   maxtrans 255
